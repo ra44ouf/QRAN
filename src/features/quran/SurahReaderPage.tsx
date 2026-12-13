@@ -66,7 +66,12 @@ export function SurahReaderPage() {
     return buildSurahMushafPages(id, ayat, pageStarts);
   }, [ayat, id, pageStarts]);
 
-  // Open the last page when arriving from the previous surah.\n  useEffect(() => {\n    if (openLastPage && pages.length > 0) setPageIndex(pages.length - 1);\n  }, [openLastPage, pages]);\n\n  // Jump to target ayah (from search/last-position) once data is ready
+  // Open the last page when arriving from the previous surah.
+  useEffect(() => {
+    if (openLastPage && pages.length > 0) setPageIndex(pages.length - 1);
+  }, [openLastPage, pages]);
+
+  // Jump to target ayah (from search/last-position) once data is ready
   useEffect(() => {
     if (!ayat || !targetAyah) return;
     if (settings.mode === "paged") {
@@ -80,7 +85,13 @@ export function SurahReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ayat, targetAyah]);
 
-  function handlePageBoundary(direction: -1 | 1) {\n    const targetSurah = id + direction;\n    if (targetSurah < 1 || targetSurah > 114) return;\n    navigate(direction === 1 ? `/quran/${targetSurah}` : `/quran/${targetSurah}?page=last`);\n  }\n\n  function updateSettings(next: ReaderSettingsT) {
+  function handlePageBoundary(direction: -1 | 1) {
+    const targetSurah = id + direction;
+    if (targetSurah < 1 || targetSurah > 114) return;
+    navigate(direction === 1 ? `/quran/${targetSurah}` : `/quran/${targetSurah}?page=last`);
+  }
+
+  function updateSettings(next: ReaderSettingsT) {
     setSettings(next);
     setReaderSettings(next);
   }
@@ -186,6 +197,7 @@ export function SurahReaderPage() {
                 pages={pages}
                 pageIndex={pageIndex}
                 onPageChange={setPageIndex}
+                onBoundary={handlePageBoundary}
                 fontSizePx={settings.fontSizePx}
                 surahName={chapter?.name ?? ""}
                 isBookmarked={(ayah) => isBookmarked(id, ayah)}
@@ -199,8 +211,7 @@ export function SurahReaderPage() {
             <>
               <div className="flex items-center justify-between py-4">
                 <button
-                  disabled={pageIndex === 0}
-                  onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
+                  onClick={() => pageIndex === 0 ? handlePageBoundary(-1) : setPageIndex((p) => p - 1)}
                   className="glass-btn flex items-center gap-1 px-4 py-2 rounded-full text-brand-600 disabled:opacity-30"
                 >
                   <ChevronRight size={16} /> السابقة
@@ -209,8 +220,7 @@ export function SurahReaderPage() {
                   {pages[pageIndex].pageNumber} / 604
                 </span>
                 <button
-                  disabled={pageIndex >= pages.length - 1}
-                  onClick={() => setPageIndex((p) => Math.min(pages.length - 1, p + 1))}
+                  onClick={() => pageIndex >= pages.length - 1 ? handlePageBoundary(1) : setPageIndex((p) => p + 1)}
                   className="glass-btn flex items-center gap-1 px-4 py-2 rounded-full text-brand-600 disabled:opacity-30"
                 >
                   التالية <ChevronLeft size={16} />
