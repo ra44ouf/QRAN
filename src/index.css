@@ -649,7 +649,7 @@ a {
 .home-khatma-badge { flex: none; padding: 0.22rem 0.65rem; border-radius: 999px; color: #28796f; background: #e7f5f1; font-size: 0.76rem; font-weight: 700; }
 
 
-/* Madinah Mushaf-style page surface and finger-tracked page turning */
+/* Madinah Mushaf-style page surface with simple swipe navigation */
 .mushaf-flip-stage {
   position: relative;
   isolation: isolate;
@@ -732,26 +732,6 @@ a {
   font-family: var(--font-quran);
   font-size: 1rem;
 }
-.mushaf-page-underlay {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-.mushaf-page-sheet {
-  position: relative;
-  z-index: 1;
-  transform: translate3d(0,0,0);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  will-change: transform;
-  contain: paint;
-}
-.mushaf-flip-stage:active { cursor: grabbing; }
-.mushaf-page-underlay {
-  pointer-events: none;
-}
-
 @media (max-width: 420px) {
   .mushaf-page-paper, .mushaf-flip-stage { min-height: 73svh; }
   .mushaf-page-text { line-height: 2.05; }
