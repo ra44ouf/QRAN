@@ -8,6 +8,7 @@ import { SurahListenControl } from "./SurahListenControl";
 import { loadChapters, loadSurah, loadMadinahPageStarts } from "../../lib/dataLoader";
 import { buildSurahMushafPages } from "../../lib/mushafPages";
 import { MushafPageView } from "./MushafPageView";
+import { MushafPageTurner } from "./MushafPageTurner";
 import { getReaderSettings, setReaderSettings } from "../../lib/settings";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useLastPosition } from "../../hooks/useLastPosition";
@@ -184,88 +185,16 @@ export function SurahReaderPage() {
             )}
 
             {settings.mode === "paged" && pages[pageIndex] && (
-              <div
-                ref={pageStageRef}
-                className="mushaf-flip-stage"
-                onPointerDown={(event) => {
-                  if (pendingFlip !== null) return;
-                  pointerStartX.current = event.clientX;
-                  setIsDragging(true);
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                }}
-                onPointerMove={(event) => {
-                  if (!isDragging || pointerStartX.current === null) return;
-                  const width = pageStageRef.current?.clientWidth ?? 1;
-                  const delta = event.clientX - pointerStartX.current;
-                  setDragX(Math.max(-width, Math.min(width, delta)));
-                }}
-                onPointerUp={() => {
-                  if (pointerStartX.current === null) return;
-                  const width = pageStageRef.current?.clientWidth ?? 1;
-                  const threshold = Math.max(54, width * 0.18);
-                  const direction = dragX <= -threshold && pageIndex < pages.length - 1
-                    ? 1
-                    : dragX >= threshold && pageIndex > 0
-                      ? -1
-                      : null;
-                  pointerStartX.current = null;
-                  setIsDragging(false);
-                  if (direction !== null) {
-                    setPendingFlip(direction);
-                    setDragX(direction === 1 ? -width * 1.08 : width * 1.08);
-                  } else {
-                    setDragX(0);
-                  }
-                }}
-                onPointerCancel={() => {
-                  pointerStartX.current = null;
-                  setIsDragging(false);
-                  setDragX(0);
-                }}
-                onTransitionEnd={(event) => {
-                  if (event.propertyName !== "transform" || pendingFlip === null) return;
-                  setPageIndex((current) => Math.max(0, Math.min(pages.length - 1, current + pendingFlip)));
-                  setPendingFlip(null);
-                  setDragX(0);
-                }}
-                onLostPointerCapture={() => {
-                  if (pointerStartX.current !== null) {
-                    pointerStartX.current = null;
-                    setIsDragging(false);
-                    setDragX(0);
-                  }
-                }}
-                role="group"
-                aria-label={`صفحة المصحف رقم ${pages[pageIndex].pageNumber}`}
-              >
-                {pages[pageIndex + (dragX < 0 ? 1 : -1)] && (
-                  <div className="mushaf-page-underlay" aria-hidden="true">
-                    <MushafPageView
-                      ayat={pages[pageIndex + (dragX < 0 ? 1 : -1)]!.ayat}
-                      fontSizePx={settings.fontSizePx}
-                      surahName={chapter?.name ?? ""}
-                    />
-                  </div>
-                )}
-                <div
-                  className="mushaf-page-sheet"
-                  style={{
-                    transform: `perspective(1400px) translateX(${dragX}px) rotateY(${Math.max(-68, Math.min(68, (dragX / (pageStageRef.current?.clientWidth || 1)) * -68))}deg)`,
-                    transformOrigin: dragX < 0 ? "right center" : "left center",
-                    transition: isDragging ? "none" : "transform 280ms cubic-bezier(.2,.72,.18,1)",
-                    boxShadow: dragX === 0 ? undefined : ` ${dragX < 0 ? 1 : -1}px 0 22px rgba(35,55,75,${Math.min(.22, Math.abs(dragX) / 900)})`,
-                  }}
-                >
-                  <MushafPageView
-                    ayat={pages[pageIndex].ayat}
-                    fontSizePx={settings.fontSizePx}
-                    surahName={chapter?.name ?? ""}
-                    isBookmarked={(ayah) => isBookmarked(id, ayah)}
-                    onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
-                  />
-                </div>
-              </div>
-            )}
+              <MushafPageTurner
+                pages={pages}
+                pageIndex={pageIndex}
+                onPageChange={setPageIndex}
+                fontSizePx={settings.fontSizePx}
+                surahName={chapter?.name ?? ""}
+                isBookmarked={(ayah) => isBookmarked(id, ayah)}
+                onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
+              />
+            )}}
 
           </div>
 
