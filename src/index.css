@@ -745,3 +745,35 @@ a {
   .quran-reading-surface { padding: .9rem .75rem; }
   .quran-text-flow { line-height: 2.05; }
 }
+
+
+/* Quran ayah end sign: U+06DD with the Arabic verse number, shaped together
+   by the Quran font into the traditional ornamental roundel. */
+.quran-ayah-action-wrap { position: relative; display: inline; white-space: nowrap; }
+.quran-ayah-end {
+  display: inline; position: relative; vertical-align: baseline; margin-inline: .16em;
+  padding: 0 .04em; border: 0; background: transparent; color: #927d54;
+  font-family: var(--font-quran); font-size: .78em; line-height: inherit;
+  cursor: pointer; white-space: nowrap; unicode-bidi: isolate;
+}
+.quran-ayah-end.is-bookmarked { color: #2e6da6; }
+.quran-ayah-menu {
+  position: absolute; z-index: 80; top: calc(100% + .35rem); inset-inline-start: 50%;
+  display: flex; flex-direction: column; gap: .15rem; width: max-content; min-width: 11.5rem;
+  max-width: min(15rem, 78vw); padding: .4rem; border: 1px solid rgba(255,255,255,.95);
+  border-radius: .9rem; background: rgba(255,255,255,.98);
+  box-shadow: 0 10px 30px rgba(30,48,66,.18); transform: translateX(-50%);
+  font-family: var(--font-ui); font-size: .82rem; line-height: 1.5; white-space: normal;
+}
+.quran-ayah-menu button {
+  padding: .55rem .7rem; border-radius: .6rem; color: #315a7b; text-align: right;
+}
+.quran-ayah-menu button:hover, .quran-ayah-menu button:focus-visible {
+  outline: none; background: #edf5fb;
+}
+.quran-return-position {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .45rem .6rem;
+  width: 100%; margin: 0 0 .8rem; padding: .7rem .9rem; border: 1px solid #d8e8f5;
+  border-radius: 1rem; background: #edf6fc; color: #235682; font-size: .84rem; font-weight: 700;
+}
+.quran-return-position strong { color: #6b8194; font-size: .76rem; font-weight: 600; }
