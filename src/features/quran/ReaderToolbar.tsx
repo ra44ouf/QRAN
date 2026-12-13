@@ -1,21 +1,17 @@
-import { Minus, Plus, ScrollText, FileStack } from "lucide-react";
+import { Minus, Plus, Check } from "lucide-react";
 import type { ReaderSettings, ReadingBackground } from "../../lib/types";
 
 export const BACKGROUND_OPTIONS: { id: ReadingBackground; labelAr: string; swatch: string }[] = [
-  { id: "pure-white", labelAr: "أبيض نقي", swatch: "#ffffff" },
-  { id: "warm-white", labelAr: "أبيض دافئ", swatch: "#fdfbf6" },
-  { id: "ivory", labelAr: "عاجي هادئ", swatch: "#faf6ec" },
-  { id: "snow-blue", labelAr: "أزرق ثلجي", swatch: "#f3f8fc" },
+  { id: "pure-white", labelAr: "أبيض", swatch: "#ffffff" },
+  { id: "warm-white", labelAr: "دافئ", swatch: "#fdfbf6" },
+  { id: "ivory", labelAr: "عاجي", swatch: "#faf6ec" },
+  { id: "snow-blue", labelAr: "ثلجي", swatch: "#f3f8fc" },
   { id: "pale-blue", labelAr: "أزرق فاتح", swatch: "#eef6fb" },
-  { id: "glass", labelAr: "زجاجي خفيف", swatch: "rgba(255,255,255,0.6)" },
 ];
 
 export function backgroundStyle(bg: ReadingBackground): React.CSSProperties {
-  if (bg === "glass") {
-    return { background: "rgba(255,255,255,0.55)", backdropFilter: "blur(10px)" };
-  }
-  const found = BACKGROUND_OPTIONS.find((b) => b.id === bg);
-  return { background: found?.swatch ?? "#ffffff" };
+  const found = BACKGROUND_OPTIONS.find((item) => item.id === bg);
+  return { background: found?.swatch ?? "#faf6ec" };
 }
 
 export function ReaderToolbar({
@@ -26,69 +22,30 @@ export function ReaderToolbar({
   onChange: (next: ReaderSettings) => void;
 }) {
   return (
-    <div className="glass rounded-3xl p-3 flex flex-col gap-3 sticky top-[4.5rem] z-20">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-ink-muted">حجم الخط</span>
-        <div className="flex items-center gap-2">
-          <button
-            aria-label="تصغير الخط"
-            onClick={() => onChange({ ...settings, fontSizePx: Math.max(20, settings.fontSizePx - 2) })}
-            className="glass-btn w-8 h-8 rounded-full text-brand-600 flex items-center justify-center"
-          >
-            <Minus size={16} />
-          </button>
-          <span className="tabular-ltr text-sm w-8 text-center inline-block">{settings.fontSizePx}</span>
-          <button
-            aria-label="تكبير الخط"
-            onClick={() => onChange({ ...settings, fontSizePx: Math.min(48, settings.fontSizePx + 2) })}
-            className="glass-btn w-8 h-8 rounded-full text-brand-600 flex items-center justify-center"
-          >
-            <Plus size={16} />
-          </button>
+    <div className="quran-toolbar">
+      <div className="quran-font-control">
+        <span className="quran-toolbar-label">حجم الخط</span>
+        <div className="quran-font-actions">
+          <button type="button" aria-label="تصغير الخط" disabled={settings.fontSizePx <= 20} onClick={() => onChange({ ...settings, fontSizePx: Math.max(20, settings.fontSizePx - 2), mode: "scroll" })}><Minus size={16} /></button>
+          <strong>{settings.fontSizePx}</strong>
+          <button type="button" aria-label="تكبير الخط" disabled={settings.fontSizePx >= 48} onClick={() => onChange({ ...settings, fontSizePx: Math.min(48, settings.fontSizePx + 2), mode: "scroll" })}><Plus size={16} /></button>
         </div>
       </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-ink-muted">نمط القراءة</span>
-        <div className="glass-btn flex rounded-full p-0.5">
-          <button
-            onClick={() => onChange({ ...settings, mode: "scroll" })}
-            aria-pressed={settings.mode === "scroll"}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs transition-colors ${
-              settings.mode === "scroll" ? "bg-white/90 shadow text-brand-600" : "text-ink-muted"
-            }`}
-          >
-            <ScrollText size={14} /> تمرير مستمر
-          </button>
-          <button
-            onClick={() => onChange({ ...settings, mode: "paged" })}
-            aria-pressed={settings.mode === "paged"}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs transition-colors ${
-              settings.mode === "paged" ? "bg-white/90 shadow text-brand-600" : "text-ink-muted"
-            }`}
-          >
-            <FileStack size={14} /> تقليب الصفحات
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-ink-muted">خلفية صفحة القراءة</span>
-        <div className="flex gap-1.5">
-          {BACKGROUND_OPTIONS.map((bg) => (
+      <div className="quran-background-control">
+        <span className="quran-toolbar-label">لون القراءة</span>
+        <div className="quran-background-options">
+          {BACKGROUND_OPTIONS.map((item) => (
             <button
-              key={bg.id}
-              aria-label={bg.labelAr}
-              aria-pressed={settings.background === bg.id}
-              title={bg.labelAr}
-              onClick={() => onChange({ ...settings, background: bg.id })}
-              className={`w-6 h-6 rounded-full border-2 transition-shadow ${
-                settings.background === bg.id
-                  ? "border-brand-500 shadow-[0_0_0_2px_rgba(46,109,166,0.18)]"
-                  : "border-divider"
-              }`}
-              style={{ background: bg.swatch }}
-            />
+              key={item.id}
+              type="button"
+              title={item.labelAr}
+              aria-label={item.labelAr}
+              aria-pressed={settings.background === item.id}
+              onClick={() => onChange({ ...settings, background: item.id, mode: "scroll" })}
+              style={{ background: item.swatch }}
+            >
+              {settings.background === item.id && <Check size={13} />}
+            </button>
           ))}
         </div>
       </div>
