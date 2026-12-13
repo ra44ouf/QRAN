@@ -47,14 +47,6 @@
   --color-read-ivory: #faf6ec;
   --color-read-snow-blue: #f3f8fc;
   --color-read-pale-blue: #eef6fb;
-  /* Dim reading-page background (page/paper only — NOT an app-wide dark
-     mode; see index.css note below and README). A soft slate-navy, not
-     pure black, matched with warm off-white ink for comfortable long
-     reading sessions in low light. */
-  --color-read-night-bg: #202b38;
-  --color-read-night-ink: #eef3f7;
-  --color-read-night-badge-bg: #32445a;
-  --color-read-night-badge-ink: #bcd7ec;
 }
 
 :root {
@@ -176,10 +168,6 @@ html {
   background: var(--color-brand-100);
   color: var(--color-brand-600);
   user-select: none;
-}
-.ayah-badge-night {
-  background: var(--color-read-night-badge-bg);
-  color: var(--color-read-night-badge-ink);
 }
 
 @keyframes fadeIn {
@@ -668,6 +656,7 @@ a {
   width: 100%;
   min-height: min(76svh, 58rem);
   perspective: 1400px;
+  overflow: hidden;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
