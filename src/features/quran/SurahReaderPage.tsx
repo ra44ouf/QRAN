@@ -188,7 +188,7 @@ export function SurahReaderPage() {
                 isBookmarked={(ayah) => isBookmarked(id, ayah)}
                 onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
               />
-            )}}
+            )}
 
           </div>
 
