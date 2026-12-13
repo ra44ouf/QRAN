@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ChevronRight, ChevronLeft, BookOpenText, Bookmark, ChevronUp } from "lucide-react";
+import { ChevronRight, ChevronLeft, BookOpenText, ChevronUp } from "lucide-react";
 import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
 import { ReaderToolbar, backgroundStyle } from "./ReaderToolbar";
@@ -47,6 +47,7 @@ export function SurahReaderPage() {
     const params = new URLSearchParams(window.location.search);
     const target = Number(params.get("ayah") ?? "0");
     if (target > 0) {
+      setCurrentAyah(target);
       requestAnimationFrame(() => {
         document.getElementById(`ayah-${target}`)?.scrollIntoView({ block: "center" });
       });
