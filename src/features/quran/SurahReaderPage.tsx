@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { ChevronRight, ChevronLeft, BookOpenText, ChevronUp } from "lucide-react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { ChevronRight, ChevronLeft, BookOpenText, ChevronUp, CornerUpRight } from "lucide-react";
 import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
 import { ReaderToolbar, backgroundStyle } from "./ReaderToolbar";
@@ -12,14 +12,29 @@ import { useBookmarks } from "../../hooks/useBookmarks";
 import { useLastPosition } from "../../hooks/useLastPosition";
 import type { Ayah, ChapterMeta, ReaderSettings as ReaderSettingsT } from "../../lib/types";
 
+type ReturnPosition = { surah: number; ayah: number };
+const RETURN_POSITION_KEY = "quran:return-position:v1";
+
+function readReturnPosition(): ReturnPosition | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(RETURN_POSITION_KEY) ?? "null") as ReturnPosition | null;
+    if (value && Number.isInteger(value.surah) && value.surah >= 1 && value.surah <= 114 && Number.isInteger(value.ayah) && value.ayah > 0) return value;
+  } catch {
+    // Ignore malformed local data and start without a saved return point.
+  }
+  return null;
+}
+
 export function SurahReaderPage() {
   const { surahId } = useParams();
+  const navigate = useNavigate();
   const id = Number(surahId);
   const [chapters, setChapters] = useState<ChapterMeta[] | null>(null);
   const [ayat, setAyat] = useState<Ayah[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<ReaderSettingsT>(() => ({ ...getReaderSettings(), mode: "scroll" }));
   const [currentAyah, setCurrentAyah] = useState(1);
+  const [returnPosition, setReturnPosition] = useState<ReturnPosition | null>(readReturnPosition);
   const [showTop, setShowTop] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { isBookmarked, toggle } = useBookmarks();
@@ -84,6 +99,26 @@ export function SurahReaderPage() {
     setReaderSettings(safeSettings);
   }
 
+  function setReturnAyah(ayah: number) {
+    const next = { surah: id, ayah };
+    setReturnPosition(next);
+    try {
+      localStorage.setItem(RETURN_POSITION_KEY, JSON.stringify(next));
+    } catch {
+      // The in-memory return point still works for this visit if storage is unavailable.
+    }
+  }
+
+  function goToReturnPosition() {
+    if (!returnPosition) return;
+    if (returnPosition.surah === id) {
+      document.getElementById(`ayah-${returnPosition.ayah}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setCurrentAyah(returnPosition.ayah);
+      return;
+    }
+    navigate(`/quran/${returnPosition.surah}?ayah=${returnPosition.ayah}`);
+  }
+
   if (error) {
     return <div className="max-w-2xl mx-auto"><TopBar title="خطأ" onBack /><ErrorState title="تعذر فتح السورة" description={error} /></div>;
   }
@@ -120,6 +155,14 @@ export function SurahReaderPage() {
             <p>{chapter.type === "meccan" ? "سورة مكية" : "سورة مدنية"} <span>•</span> {chapter.totalVerses} آية</p>
           </section>
 
+          {returnPosition && (
+            <button type="button" className="quran-return-position" onClick={goToReturnPosition}>
+              <CornerUpRight size={17} />
+              <span>الرجوع إلى موضعك المحفوظ</span>
+              <strong>{returnPosition.surah === id ? `الآية ${returnPosition.ayah.toLocaleString("ar-EG")}` : `سورة ${chapters?.find((item) => item.id === returnPosition.surah)?.name ?? returnPosition.surah} · ${returnPosition.ayah.toLocaleString("ar-EG")}`}</strong>
+            </button>
+          )}
+
           <div ref={containerRef} className="quran-reading-surface" style={backgroundStyle(settings.background)}>
             <MushafPageView
               ayat={ayat}
@@ -127,6 +170,7 @@ export function SurahReaderPage() {
               surahName={chapter.name}
               isBookmarked={(ayah) => isBookmarked(id, ayah)}
               onToggleBookmark={(ayah) => void toggle(id, ayah, chapter.name)}
+              onSetReturnPosition={setReturnAyah}
             />
           </div>
 
