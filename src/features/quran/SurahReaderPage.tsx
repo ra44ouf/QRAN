@@ -179,7 +179,7 @@ export function SurahReaderPage() {
         <>
           <div
             ref={containerRef}
-            className="rounded-3xl overflow-hidden px-4 transition-colors"
+            className="rounded-3xl overflow-visible px-4 transition-colors"
             style={backgroundStyle(settings.background)}
           >
             {settings.mode === "scroll" && (
