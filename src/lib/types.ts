@@ -61,11 +61,7 @@ export type ReadingBackground =
   | "snow-blue"
   | "pale-blue"
   | "glass"
-  // Dim background for the reading page/paper itself only — NOT the
-  // app's general theme, which stays light-only everywhere else (nav,
-  // settings, cards). Added on request for comfortable long reading
-  // sessions in low light.
-  | "night";
+;
 
 export interface Bookmark {
   id: string; // `${surah}:${ayah}`
