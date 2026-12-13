@@ -655,10 +655,9 @@ a {
   isolation: isolate;
   width: 100%;
   min-height: min(76svh, 58rem);
-  perspective: 1400px;
   overflow: hidden;
   touch-action: pan-y;
-  cursor: grab;
+  cursor: default;
   user-select: none;
   -webkit-user-select: none;
 }
