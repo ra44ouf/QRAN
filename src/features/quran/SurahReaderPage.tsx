@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
 import { ChevronRight, ChevronLeft, BookOpenText } from "lucide-react";
 import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
@@ -18,6 +18,8 @@ import type { Ayah, ChapterMeta, ReaderSettings as ReaderSettingsT } from "../..
 export function SurahReaderPage() {
   const { surahId } = useParams();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const openLastPage = searchParams.get("page") === "last";
   const targetAyah = Number(searchParams.get("ayah") ?? "0") || null;
 
   const id = Number(surahId);
@@ -63,7 +65,7 @@ export function SurahReaderPage() {
     return buildSurahMushafPages(id, ayat, pageStarts);
   }, [ayat, id, pageStarts]);
 
-  // Jump to target ayah (from search/last-position) once data is ready
+  // Open the last page when arriving from the previous surah.\n  useEffect(() => {\n    if (openLastPage && pages.length > 0) setPageIndex(pages.length - 1);\n  }, [openLastPage, pages]);\n\n  // Jump to target ayah (from search/last-position) once data is ready
   useEffect(() => {
     if (!ayat || !targetAyah) return;
     if (settings.mode === "paged") {
@@ -77,7 +79,7 @@ export function SurahReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ayat, targetAyah]);
 
-  function updateSettings(next: ReaderSettingsT) {
+  function handlePageBoundary(direction: -1 | 1) {\n    const targetSurah = id + direction;\n    if (targetSurah < 1 || targetSurah > 114) return;\n    navigate(direction === 1 ? `/quran/${targetSurah}` : `/quran/${targetSurah}?page=last`);\n  }\n\n  function updateSettings(next: ReaderSettingsT) {
     setSettings(next);
     setReaderSettings(next);
   }
