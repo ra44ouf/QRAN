@@ -649,13 +649,13 @@ a {
 .home-khatma-badge { flex: none; padding: 0.22rem 0.65rem; border-radius: 999px; color: #28796f; background: #e7f5f1; font-size: 0.76rem; font-weight: 700; }
 
 
-/* Madinah Mushaf-style page surface with simple swipe navigation */
+/* Madinah Mushaf page: natural content height, never a viewport-sized frame. */
 .mushaf-flip-stage {
   position: relative;
   isolation: isolate;
   width: 100%;
-  min-height: min(76svh, 58rem);
-  /* Let the page grow with its Quran text instead of clipping long content. */
+  height: auto;
+  min-height: 0;
   overflow: visible;
   touch-action: pan-y;
   cursor: default;
@@ -666,10 +666,10 @@ a {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: min(76svh, 58rem);
+  height: auto;
+  min-height: 0;
   box-sizing: border-box;
   padding: clamp(1rem, 4vw, 1.65rem) clamp(.85rem, 3.7vw, 1.35rem) .8rem;
-  /* Content is allowed to determine page height; never hide overflowing ayat. */
   overflow: visible;
   border: 1px solid rgba(149, 129, 91, .2);
   border-radius: 1.15rem;
@@ -690,12 +690,13 @@ a {
   font-size: .72rem;
 }
 .mushaf-page-text {
-  flex: 1;
-  align-content: space-evenly;
+  flex: none;
+  min-height: 0;
   text-align: justify;
   text-align-last: center;
-  line-height: 2.15;
-  overflow-wrap: anywhere;
+  line-height: 2.05;
+  overflow-wrap: normal;
+  word-break: normal;
   font-weight: 400;
 }
 .mushaf-ayah { display: inline; }
@@ -734,8 +735,4 @@ a {
   color: #a99a7b;
   font-family: var(--font-quran);
   font-size: 1rem;
-}
-@media (max-width: 420px) {
-  .mushaf-page-paper, .mushaf-flip-stage { min-height: 73svh; }
-  .mushaf-page-text { line-height: 2.05; }
 }
