@@ -31,11 +31,6 @@ export function SurahReaderPage() {
   // top-bar "Tafsir" quick-access button's target (spec change: Tafsir
   // moved from repeating under every ayah to one button in the top bar).
   const [currentAyah, setCurrentAyah] = useState<number>(targetAyah ?? 1);
-  const [dragX, setDragX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [pendingFlip, setPendingFlip] = useState<-1 | 1 | null>(null);
-  const pointerStartX = useRef<number | null>(null);
-  const pageStageRef = useRef<HTMLDivElement>(null);
 
   const { isBookmarked, toggle } = useBookmarks();
   const { save } = useLastPosition();
@@ -51,7 +46,6 @@ export function SurahReaderPage() {
   useEffect(() => {
     setAyat(null);
     setPageIndex(0);
-    setDragX(0);
     setError(null);
     if (!Number.isFinite(id) || id < 1 || id > 114) {
       setError("رقم سورة غير صحيح");
