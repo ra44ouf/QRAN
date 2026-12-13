@@ -63,7 +63,15 @@ export function MushafPageTurner({
     const rawDelta = event.clientX - startXRef.current;
     const direction: FlipDirection = rawDelta < 0 ? 1 : -1;
     const canFlip = direction === 1 ? pageIndex < pages.length - 1 : pageIndex > 0;
-    if (!canFlip) return;
+    lastXRef.current = event.clientX;
+    if (!canFlip) {
+      directionRef.current = null;
+      setUnderlayIndex(null);
+      const resistedDelta = Math.max(-width * 0.22, Math.min(width * 0.22, rawDelta * 0.22));
+      sheetRef.current.style.transform = `translate3d(${resistedDelta}px,0,0) rotateY(0deg)`;
+      sheetRef.current.style.boxShadow = "none";
+      return;
+    }
 
     if (directionRef.current !== direction) {
       directionRef.current = direction;
@@ -71,7 +79,6 @@ export function MushafPageTurner({
     }
 
     const delta = Math.max(-width, Math.min(width, rawDelta));
-    lastXRef.current = event.clientX;
     const progress = Math.min(1, Math.abs(delta) / width);
     const rotate = (direction === 1 ? 1 : -1) * progress * 12;
     const sheet = sheetRef.current;
@@ -103,8 +110,9 @@ export function MushafPageTurner({
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
+    lastXRef.current = event.clientX;
     const width = Math.max(1, stageRef.current?.clientWidth ?? 1);
     const delta = lastXRef.current - startXRef.current;
     const direction = delta < 0 ? 1 : -1;
