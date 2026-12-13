@@ -14,22 +14,23 @@ export function MushafPageView({
   onToggleBookmark?: (ayah: number) => void;
 }) {
   return (
-    <article className="mushaf-page-paper" dir="rtl" lang="ar">
-      <header className="mushaf-page-heading">
-        <span>{surahName ? `سورة ${surahName}` : "القرآن الكريم"}</span>
-        <span>المدينة المنورة</span>
+    <article className="quran-text-document" dir="rtl" lang="ar">
+      <header className="quran-text-heading">
+        <span className="quran-heading-rule" />
+        <span>سورة {surahName}</span>
+        <span className="quran-heading-rule" />
       </header>
       <div
-        className="mushaf-page-text"
-        style={{ fontSize: fontSizePx, fontFamily: "var(--font-quran)" }}
+        className="quran-text-flow"
+        style={{ fontSize: `clamp(24px, ${fontSizePx}px, 48px)`, fontFamily: "var(--font-quran)" }}
       >
         {ayat.map((ayah) => (
-          <span key={ayah.ayah} id={`ayah-${ayah.ayah}`} className="mushaf-ayah">
+          <span key={ayah.ayah} id={`ayah-${ayah.ayah}`} className="quran-ayah">
             {ayah.text}
             {onToggleBookmark ? (
               <button
                 type="button"
-                className={`mushaf-ayah-marker ${isBookmarked?.(ayah.ayah) ? "is-bookmarked" : ""}`}
+                className={`quran-ayah-end ${isBookmarked?.(ayah.ayah) ? "is-bookmarked" : ""}`}
                 aria-label={isBookmarked?.(ayah.ayah) ? `إزالة علامة الآية ${ayah.ayah}` : `حفظ الآية ${ayah.ayah}`}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -39,15 +40,13 @@ export function MushafPageView({
                 ۞<span>{ayah.ayah.toLocaleString("ar-EG")}</span>
               </button>
             ) : (
-              <span className="mushaf-ayah-marker" aria-label={`الآية ${ayah.ayah}`}>
-                ۞<span>{ayah.ayah.toLocaleString("ar-EG")}</span>
-              </span>
+              <span className="quran-ayah-end" aria-label={`الآية ${ayah.ayah}`}>۞<span>{ayah.ayah.toLocaleString("ar-EG")}</span></span>
             )}
             {" "}
           </span>
         ))}
       </div>
-      <footer className="mushaf-page-footer">۞</footer>
+      <footer className="quran-text-endmark" aria-hidden="true">۞</footer>
     </article>
   );
 }
