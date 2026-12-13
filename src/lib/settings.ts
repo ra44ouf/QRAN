@@ -34,7 +34,10 @@ function safeSet<T>(key: string, value: T): boolean {
 }
 
 export function getReaderSettings(): ReaderSettings {
-  return safeGet(READER_KEY, DEFAULT_READER_SETTINGS);
+  const settings = safeGet(READER_KEY, DEFAULT_READER_SETTINGS);
+  // Migrate the removed night reading palette to the light ivory page.
+  if ((settings.background as string) === "night") settings.background = "ivory";
+  return settings;
 }
 
 export function setReaderSettings(s: ReaderSettings): boolean {
