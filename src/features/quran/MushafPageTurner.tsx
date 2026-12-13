@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent, TransitionEvent as ReactTransitionEvent } from "react";
 import { MushafPageView } from "./MushafPageView";
 import type { MushafSurahPage } from "../../lib/mushafPages";
 
@@ -40,7 +41,7 @@ export function MushafPageTurner({
     sheet.style.boxShadow = "none";
   };
 
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (animatingRef.current || !event.isPrimary) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     draggingRef.current = true;
@@ -121,7 +122,7 @@ export function MushafPageTurner({
     settle(Math.abs(delta) >= threshold && canFlip, direction);
   };
 
-  const onTransitionEnd = (event: React.TransitionEvent<HTMLDivElement>) => {
+  const onTransitionEnd = (event: ReactTransitionEvent<HTMLDivElement>) => {
     if (event.target !== sheetRef.current || event.propertyName !== "transform") return;
     if (animatingRef.current && directionRef.current !== null) {
       const next = Math.max(0, Math.min(pages.length - 1, pageIndex + directionRef.current));
