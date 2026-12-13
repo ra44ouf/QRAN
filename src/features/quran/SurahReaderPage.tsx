@@ -3,8 +3,7 @@ import { useParams, useSearchParams, Link } from "react-router-dom";
 import { ChevronRight, ChevronLeft, BookOpenText } from "lucide-react";
 import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
-import { AyahView } from "./AyahView";
-import { ReaderToolbar, backgroundStyle, isDarkBackground } from "./ReaderToolbar";
+import { ReaderToolbar, backgroundStyle } from "./ReaderToolbar";
 import { SurahListenControl } from "./SurahListenControl";
 import { loadChapters, loadSurah, loadMadinahPageStarts } from "../../lib/dataLoader";
 import { buildSurahMushafPages } from "../../lib/mushafPages";
@@ -14,7 +13,6 @@ import { useBookmarks } from "../../hooks/useBookmarks";
 import { useLastPosition } from "../../hooks/useLastPosition";
 import type { Ayah, ChapterMeta, ReaderSettings as ReaderSettingsT } from "../../lib/types";
 
-const AYAT_PER_PAGE = 10;
 
 export function SurahReaderPage() {
   const { surahId } = useParams();
@@ -62,7 +60,6 @@ export function SurahReaderPage() {
   }, [id]);
 
   const chapter = chapters?.find((c) => c.id === id);
-  const dark = isDarkBackground(settings.background);
 
   const pages = useMemo(() => {
     if (!ayat || !pageStarts) return [];
@@ -159,7 +156,7 @@ export function SurahReaderPage() {
         <ReaderToolbar settings={settings} onChange={updateSettings} />
       </div>
 
-      {!ayat && <LoadingState label="جارِ تحميل السورة…" />}
+      {(!ayat || (settings.mode === "paged" && !pageStarts)) && <LoadingState label="جارِ تحميل السورة…" />}
 
       {ayat && (
         <>
@@ -168,17 +165,15 @@ export function SurahReaderPage() {
             className="rounded-3xl overflow-hidden px-4 transition-colors"
             style={backgroundStyle(settings.background)}
           >
-            {settings.mode === "scroll" &&
-              ayat.map((a) => (
-                <AyahView
-                  key={a.ayah}
-                  ayah={a}
-                  fontSizePx={settings.fontSizePx}
-                  bookmarked={isBookmarked(a.surah, a.ayah)}
-                  onToggleBookmark={() => void toggle(a.surah, a.ayah, chapter?.name ?? "")}
-                  dark={dark}
-                />
-              ))}
+            {settings.mode === "scroll" && (
+              <MushafPageView
+                ayat={ayat}
+                fontSizePx={settings.fontSizePx}
+                surahName={chapter?.name ?? ""}
+                isBookmarked={(ayah) => isBookmarked(id, ayah)}
+                onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
+              />
+            )}
 
             {settings.mode === "paged" && pages[pageIndex] && (
               <div
