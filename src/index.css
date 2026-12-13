@@ -658,6 +658,7 @@ a {
   perspective: 1400px;
   overflow: hidden;
   touch-action: pan-y;
+  cursor: grab;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -739,10 +740,18 @@ a {
 .mushaf-page-sheet {
   position: relative;
   z-index: 1;
+  transform: translate3d(0,0,0);
   transform-style: preserve-3d;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  will-change: transform;
+  contain: paint;
 }
+.mushaf-flip-stage:active { cursor: grabbing; }
+.mushaf-page-underlay {
+  pointer-events: none;
+}
+
 @media (max-width: 420px) {
   .mushaf-page-paper, .mushaf-flip-stage { min-height: 73svh; }
   .mushaf-page-text { line-height: 2.05; }
