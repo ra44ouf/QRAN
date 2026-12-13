@@ -655,7 +655,8 @@ a {
   isolation: isolate;
   width: 100%;
   min-height: min(76svh, 58rem);
-  overflow: hidden;
+  /* Let the page grow with its Quran text instead of clipping long content. */
+  overflow: visible;
   touch-action: pan-y;
   cursor: default;
   user-select: none;
@@ -666,8 +667,10 @@ a {
   display: flex;
   flex-direction: column;
   min-height: min(76svh, 58rem);
+  box-sizing: border-box;
   padding: clamp(1rem, 4vw, 1.65rem) clamp(.85rem, 3.7vw, 1.35rem) .8rem;
-  overflow: hidden;
+  /* Content is allowed to determine page height; never hide overflowing ayat. */
+  overflow: visible;
   border: 1px solid rgba(149, 129, 91, .2);
   border-radius: 1.15rem;
   background: #faf6ec;
@@ -701,16 +704,16 @@ a {
   position: relative;
   align-items: center;
   justify-content: center;
-  vertical-align: .12em;
-  margin-inline: .14em;
+  vertical-align: -.12em;
+  margin-inline: .12em;
   min-width: 1.45em;
   height: 1.45em;
-  padding: 0 .12em;
+  padding: 0 .08em;
   border: 0;
   background: transparent;
   color: #8c7951;
   font-family: var(--font-quran);
-  font-size: .68em;
+  font-size: .9em;
   line-height: 1;
   cursor: pointer;
 }
@@ -720,7 +723,8 @@ a {
   display: grid;
   place-items: center;
   font-family: var(--font-ui);
-  font-size: .43em;
+  font-size: .39em;
+  font-weight: 600;
   color: #725f3d;
 }
 .mushaf-ayah-marker.is-bookmarked { color: #2e6da6; }
