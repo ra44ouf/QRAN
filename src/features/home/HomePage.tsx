@@ -100,6 +100,12 @@ export function HomePage() {
         </section>
       )}
 
+      {position?.updatedAt && (
+        <p className="home-last-read" aria-live="polite">
+          آخر قراءة مسجلة: {new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" }).format(position.updatedAt)}
+        </p>
+      )}
+
       {continueChapter && (
         <Link to={`/quran/${continueChapter.id}?ayah=${continueAyah}`} className="home-continue home-surface">
           <span className="home-continue-icon"><BookOpen size={26} /></span>
@@ -110,6 +116,15 @@ export function HomePage() {
           <ChevronLeft className="home-continue-arrow" size={22} />
         </Link>
       )}
+
+      <section className="home-khatma home-surface" aria-label="نظام ختم القرآن الكريم">
+        <span className="home-khatma-icon"><BookOpen size={24} /></span>
+        <span className="home-khatma-copy">
+          <span className="home-khatma-title">نظام ختم القرآن الكريم</span>
+          <span className="home-khatma-subtitle">تابع خطتك لإتمام الختمة — قريبًا</span>
+        </span>
+        <span className="home-khatma-badge">قريبًا</span>
+      </section>
 
       <nav className="home-shortcuts" aria-label="اختصارات التطبيق">
         {QUICK_LINKS.map(({ to, label, icon: Icon, tint, iconColor }) => (
