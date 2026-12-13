@@ -48,6 +48,7 @@ export function SurahReaderPage() {
   useEffect(() => {
     setAyat(null);
     setPageIndex(0);
+    setCurrentAyah(1);
     setError(null);
     if (!Number.isFinite(id) || id < 1 || id > 114) {
       setError("رقم سورة غير صحيح");
@@ -111,7 +112,7 @@ export function SurahReaderPage() {
   }, [ayat, settings.mode, id, save]);
 
   useEffect(() => {
-    if (settings.mode !== "paged" || !pages.length) return;
+    if (settings.mode !== "paged" || !pages.length || openLastPage) return;
     const index = pages.findIndex((page) => page.ayat.some((ayah) => ayah.ayah === currentAyah));
     if (index >= 0 && index !== pageIndex) setPageIndex(index);
   }, [currentAyah, pageIndex, pages, settings.mode]);
