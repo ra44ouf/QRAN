@@ -58,7 +58,7 @@ export function ReaderToolbar({
               settings.mode === "scroll" ? "bg-white/90 shadow text-brand-600" : "text-ink-muted"
             }`}
           >
-            <ScrollText size={14} /> تمرير
+            <ScrollText size={14} /> تمرير مستمر
           </button>
           <button
             onClick={() => onChange({ ...settings, mode: "paged" })}
@@ -67,7 +67,7 @@ export function ReaderToolbar({
               settings.mode === "paged" ? "bg-white/90 shadow text-brand-600" : "text-ink-muted"
             }`}
           >
-            <FileStack size={14} /> صفحات
+            <FileStack size={14} /> تقليب الصفحات
           </button>
         </div>
       </div>
