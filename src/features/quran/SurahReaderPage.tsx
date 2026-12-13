@@ -1,266 +1,148 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
-import { ChevronRight, ChevronLeft, BookOpenText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ChevronRight, ChevronLeft, BookOpenText, Bookmark, ChevronUp } from "lucide-react";
 import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
 import { ReaderToolbar, backgroundStyle } from "./ReaderToolbar";
 import { SurahListenControl } from "./SurahListenControl";
-import { loadChapters, loadSurah, loadMadinahPageStarts } from "../../lib/dataLoader";
-import { buildSurahMushafPages } from "../../lib/mushafPages";
+import { loadChapters, loadSurah } from "../../lib/dataLoader";
 import { MushafPageView } from "./MushafPageView";
-import { MushafPageTurner } from "./MushafPageTurner";
 import { getReaderSettings, setReaderSettings } from "../../lib/settings";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useLastPosition } from "../../hooks/useLastPosition";
 import type { Ayah, ChapterMeta, ReaderSettings as ReaderSettingsT } from "../../lib/types";
 
-
 export function SurahReaderPage() {
   const { surahId } = useParams();
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const openLastPage = searchParams.get("page") === "last";
-  const targetAyah = Number(searchParams.get("ayah") ?? "0") || null;
-
   const id = Number(surahId);
   const [chapters, setChapters] = useState<ChapterMeta[] | null>(null);
   const [ayat, setAyat] = useState<Ayah[] | null>(null);
-  const [pageStarts, setPageStarts] = useState<Awaited<ReturnType<typeof loadMadinahPageStarts>> | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<ReaderSettingsT>(() => getReaderSettings());
-  const [pageIndex, setPageIndex] = useState(0);
-  // The ayah currently in view — drives both last-position saving and the
-  // top-bar "Tafsir" quick-access button's target (spec change: Tafsir
-  // moved from repeating under every ayah to one button in the top bar).
-  const [currentAyah, setCurrentAyah] = useState<number>(targetAyah ?? 1);
-
+  const [settings, setSettings] = useState<ReaderSettingsT>(() => ({ ...getReaderSettings(), mode: "scroll" }));
+  const [currentAyah, setCurrentAyah] = useState(1);
+  const [showTop, setShowTop] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { isBookmarked, toggle } = useBookmarks();
   const { save } = useLastPosition();
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    loadMadinahPageStarts().then(setPageStarts).catch((e: unknown) => setError(String(e)));
-    loadChapters()
-      .then(setChapters)
-      .catch((e: unknown) => setError(String(e)));
+    loadChapters().then(setChapters).catch((e: unknown) => setError(String(e)));
   }, []);
 
   useEffect(() => {
     setAyat(null);
-    setPageIndex(0);
     setCurrentAyah(1);
     setError(null);
-    if (!Number.isFinite(id) || id < 1 || id > 114) {
+    if (!Number.isInteger(id) || id < 1 || id > 114) {
       setError("رقم سورة غير صحيح");
       return;
     }
-    loadSurah(id)
-      .then(setAyat)
-      .catch((e: unknown) => setError(String(e)));
+    loadSurah(id).then(setAyat).catch((e: unknown) => setError(String(e)));
   }, [id]);
 
-  const chapter = chapters?.find((c) => c.id === id);
+  const chapter = chapters?.find((item) => item.id === id);
 
-  const pages = useMemo(() => {
-    if (!ayat || !pageStarts) return [];
-    return buildSurahMushafPages(id, ayat, pageStarts);
-  }, [ayat, id, pageStarts]);
-
-  // Open the last page when arriving from the previous surah.
   useEffect(() => {
-    if (openLastPage && pages.length > 0) setPageIndex(pages.length - 1);
-  }, [openLastPage, pages]);
-
-  // Jump to target ayah (from search/last-position) once data is ready
-  useEffect(() => {
-    if (!ayat || !targetAyah) return;
-    if (settings.mode === "paged") {
-      const idx = pages.findIndex((p) => p.ayat.some((a) => a.ayah === targetAyah));
-      if (idx >= 0) setPageIndex(idx);
-    } else {
+    if (!ayat || !containerRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const target = Number(params.get("ayah") ?? "0");
+    if (target > 0) {
       requestAnimationFrame(() => {
-        document.getElementById(`ayah-${targetAyah}`)?.scrollIntoView({ block: "center" });
+        document.getElementById(`ayah-${target}`)?.scrollIntoView({ block: "center" });
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ayat, targetAyah]);
+  }, [ayat, id]);
 
-  function handlePageBoundary(direction: -1 | 1) {
-    const targetSurah = id + direction;
-    if (targetSurah < 1 || targetSurah > 114) return;
-    navigate(direction === 1 ? `/quran/${targetSurah}` : `/quran/${targetSurah}?page=last`);
-  }
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 500);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!ayat || !containerRef.current) return;
+    const elements = Array.from(containerRef.current.querySelectorAll<HTMLElement>("[id^='ayah-']"));
+    if (!elements.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting);
+      if (!visible.length) return;
+      const first = visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]!;
+      const number = Number(first.target.id.replace("ayah-", ""));
+      if (number) {
+        setCurrentAyah(number);
+        void save(id, number);
+      }
+    }, { rootMargin: "-18% 0px -68% 0px", threshold: 0 });
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [ayat, id, save]);
 
   function updateSettings(next: ReaderSettingsT) {
-    setSettings(next);
-    setReaderSettings(next);
+    const safeSettings = { ...next, mode: "scroll" as const };
+    setSettings(safeSettings);
+    setReaderSettings(safeSettings);
   }
-
-  // Track reading position: scroll mode uses IntersectionObserver on the
-  // first visible ayah; paged mode saves on page change.
-  useEffect(() => {
-    if (settings.mode !== "scroll" || !ayat || !containerRef.current) return;
-    const els = Array.from(containerRef.current.querySelectorAll<HTMLElement>("[id^='ayah-']"));
-    if (els.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting);
-        if (visible.length === 0) return;
-        const topMost = visible.sort(
-          (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
-        )[0]!;
-        const ayahNum = Number(topMost.target.id.replace("ayah-", ""));
-        if (ayahNum) {
-          void save(id, ayahNum);
-          setCurrentAyah(ayahNum);
-        }
-      },
-      { rootMargin: "-20% 0px -70% 0px", threshold: 0 },
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [ayat, settings.mode, id, save]);
-
-  useEffect(() => {
-    if (settings.mode !== "paged" || !pages.length || openLastPage) return;
-    const index = pages.findIndex((page) => page.ayat.some((ayah) => ayah.ayah === currentAyah));
-    if (index >= 0 && index !== pageIndex) setPageIndex(index);
-  }, [currentAyah, pageIndex, pages, settings.mode]);
-
-  useEffect(() => {
-    if (settings.mode === "paged" && pages[pageIndex]?.ayat[0]) {
-      void save(id, pages[pageIndex].ayat[0].ayah);
-      setCurrentAyah(pages[pageIndex].ayat[0].ayah);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageIndex, settings.mode, pages]);
 
   if (error) {
-    return (
-      <div className="max-w-2xl mx-auto">
-        <TopBar title="خطأ" onBack />
-        <ErrorState title="تعذر فتح السورة" description={error} />
-      </div>
-    );
+    return <div className="max-w-2xl mx-auto"><TopBar title="خطأ" onBack /><ErrorState title="تعذر فتح السورة" description={error} /></div>;
   }
 
+  const previous = chapters?.find((item) => item.id === id - 1);
+  const next = chapters?.find((item) => item.id === id + 1);
+
   return (
-    <div className="max-w-2xl mx-auto">
+    <main className="quran-reader max-w-2xl mx-auto">
       <TopBar
         title={chapter ? `سورة ${chapter.name}` : "جارِ التحميل…"}
         subtitle={chapter ? `${chapter.type === "meccan" ? "مكية" : "مدنية"} · ${chapter.totalVerses} آية` : undefined}
         onBack
         action={
           <div className="flex items-center gap-1.5">
-            {chapter?.hasTafsir !== false && (
-              <Link
-                to={`/tafsir/${id}/${currentAyah}`}
-                aria-label="التفسير"
-                title="التفسير"
-                className="glass-btn w-9 h-9 rounded-full flex items-center justify-center text-ink-muted"
-              >
-                <BookOpenText size={17} />
-              </Link>
-            )}
+            {chapter?.hasTafsir !== false && <Link to={`/tafsir/${id}/${currentAyah}`} aria-label="التفسير" title="التفسير" className="glass-btn w-9 h-9 rounded-full flex items-center justify-center text-ink-muted"><BookOpenText size={17} /></Link>}
             <SurahListenControl surah={id} surahName={chapter?.name ?? ""} />
-            <SurahNavButtons id={id} chapters={chapters} />
           </div>
         }
       />
 
-      <div className="my-3">
+      <section className="quran-reader-controls">
         <ReaderToolbar settings={settings} onChange={updateSettings} />
-      </div>
+      </section>
 
-      {(!ayat || (settings.mode === "paged" && !pageStarts)) && <LoadingState label="جارِ تحميل السورة…" />}
+      {!ayat && <LoadingState label="جارِ تحميل السورة…" />}
 
-      {ayat && (
+      {ayat && chapter && (
         <>
-          <div
-            ref={containerRef}
-            className="rounded-3xl overflow-visible px-4 transition-colors"
-            style={backgroundStyle(settings.background)}
-          >
-            {settings.mode === "scroll" && (
-              <MushafPageView
-                ayat={ayat}
-                fontSizePx={settings.fontSizePx}
-                surahName={chapter?.name ?? ""}
-                isBookmarked={(ayah) => isBookmarked(id, ayah)}
-                onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
-              />
-            )}
+          <section className="quran-surah-intro" aria-label="معلومات السورة">
+            <div className="quran-surah-ornament" aria-hidden="true">۞</div>
+            <p className="quran-surah-kicker">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ</p>
+            <h1>سورة {chapter.name}</h1>
+            <p>{chapter.type === "meccan" ? "سورة مكية" : "سورة مدنية"} <span>•</span> {chapter.totalVerses} آية</p>
+          </section>
 
-            {settings.mode === "paged" && pages[pageIndex] && (
-              <MushafPageTurner
-                pages={pages}
-                pageIndex={pageIndex}
-                onPageChange={setPageIndex}
-                onBoundary={handlePageBoundary}
-                fontSizePx={settings.fontSizePx}
-                surahName={chapter?.name ?? ""}
-                isBookmarked={(ayah) => isBookmarked(id, ayah)}
-                onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
-              />
-            )}
-
+          <div ref={containerRef} className="quran-reading-surface" style={backgroundStyle(settings.background)}>
+            <MushafPageView
+              ayat={ayat}
+              fontSizePx={settings.fontSizePx}
+              surahName={chapter.name}
+              isBookmarked={(ayah) => isBookmarked(id, ayah)}
+              onToggleBookmark={(ayah) => void toggle(id, ayah, chapter.name)}
+            />
           </div>
 
-          {settings.mode === "paged" && pages[pageIndex] && (
-            <>
-              <div className="flex items-center justify-between py-4">
-                <button
-                  onClick={() => pageIndex === 0 ? handlePageBoundary(-1) : setPageIndex((p) => p - 1)}
-                  className="glass-btn flex items-center gap-1 px-4 py-2 rounded-full text-brand-600 disabled:opacity-30"
-                >
-                  <ChevronRight size={16} /> السابقة
-                </button>
-                <span className="text-xs text-ink-muted tabular-ltr">
-                  {pages[pageIndex].pageNumber} / 604
-                </span>
-                <button
-                  onClick={() => pageIndex >= pages.length - 1 ? handlePageBoundary(1) : setPageIndex((p) => p + 1)}
-                  className="glass-btn flex items-center gap-1 px-4 py-2 rounded-full text-brand-600 disabled:opacity-30"
-                >
-                  التالية <ChevronLeft size={16} />
-                </button>
-              </div>
-              <p className="text-center text-[11px] text-ink-muted pb-3">
-                مصحف المدينة النبوية · رواية حفص عن عاصم
-              </p>
-            </>
-          )}
+          <div className="quran-reader-current">
+            <span>أنت تقرأ الآن</span>
+            <strong>سورة {chapter.name} · الآية {currentAyah}</strong>
+            <Link to={`/tafsir/${id}/${currentAyah}`}>التفسير <ChevronLeft size={14} /></Link>
+          </div>
+
+          <nav className="quran-surah-navigation" aria-label="التنقل بين السور">
+            {previous ? <Link to={`/quran/${previous.id}`}><ChevronRight size={18} /><span><small>السورة السابقة</small><strong>{previous.name}</strong></span></Link> : <span />}
+            {next ? <Link to={`/quran/${next.id}`}><span><small>السورة التالية</small><strong>{next.name}</strong></span><ChevronLeft size={18} /></Link> : <span />}
+          </nav>
+          <p className="quran-reader-note">النص بالرسم العثماني · رواية حفص عن عاصم</p>
+          {showTop && <button className="quran-back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="العودة إلى أعلى الصفحة"><ChevronUp size={20} /></button>}
         </>
       )}
-    </div>
-  );
-}
-
-function SurahNavButtons({ id, chapters }: { id: number; chapters: ChapterMeta[] | null }) {
-  if (!chapters) return null;
-  const prev = chapters.find((c) => c.id === id - 1);
-  const next = chapters.find((c) => c.id === id + 1);
-  return (
-    <div className="flex items-center gap-1">
-      {prev && (
-        <Link
-          to={`/quran/${prev.id}`}
-          aria-label={`السورة السابقة: ${prev.name}`}
-          className="glass-btn p-2 rounded-full text-brand-600"
-        >
-          <ChevronRight size={18} />
-        </Link>
-      )}
-      {next && (
-        <Link
-          to={`/quran/${next.id}`}
-          aria-label={`السورة التالية: ${next.name}`}
-          className="glass-btn p-2 rounded-full text-brand-600"
-        >
-          <ChevronLeft size={18} />
-        </Link>
-      )}
-    </div>
+    </main>
   );
 }
