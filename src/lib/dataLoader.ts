@@ -19,6 +19,12 @@ export function loadSurah(id: number): Promise<Ayah[]> {
   return getJSON<Ayah[]>(`/data/quran/${id}.json`);
 }
 
+export interface MushafPageStart { page: number; sura: number; aya: number; }
+
+export function loadMadinahPageStarts(): Promise<MushafPageStart[]> {
+  return getJSON<MushafPageStart[]>("/data/meta/madinah-pages.json");
+}
+
 export function loadTafsirForSurah(id: number): Promise<TafsirEntry[]> {
   return getJSON<TafsirEntry[]>(`/data/tafsir/${id}.json`);
 }
