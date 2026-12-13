@@ -649,13 +649,14 @@ a {
 .home-khatma-badge { flex: none; padding: 0.22rem 0.65rem; border-radius: 999px; color: #28796f; background: #e7f5f1; font-size: 0.76rem; font-weight: 700; }
 
 
-/* Madinah Mushaf page: natural content height, never a viewport-sized frame. */
+/* Mushaf layout: the paper grows with its content. No viewport/page-height frame. */
 .mushaf-flip-stage {
   position: relative;
-  isolation: isolate;
+  display: block;
   width: 100%;
-  height: auto;
-  min-height: 0;
+  height: fit-content;
+  min-height: fit-content;
+  max-height: none;
   overflow: visible;
   touch-action: pan-y;
   cursor: default;
@@ -663,12 +664,14 @@ a {
   -webkit-user-select: none;
 }
 .mushaf-page-paper {
+  display: block;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  height: auto;
-  min-height: 0;
   box-sizing: border-box;
+  width: 100%;
+  height: fit-content;
+  min-height: fit-content;
+  max-height: none;
+  margin: 0;
   padding: clamp(1rem, 4vw, 1.65rem) clamp(.85rem, 3.7vw, 1.35rem) .8rem;
   overflow: visible;
   border: 1px solid rgba(149, 129, 91, .2);
@@ -682,7 +685,7 @@ a {
   justify-content: space-between;
   align-items: center;
   gap: .5rem;
-  margin-bottom: .8rem;
+  margin: 0 0 .8rem;
   padding: .35rem .65rem;
   border-block: 1px solid rgba(151, 126, 77, .38);
   color: #82734f;
@@ -690,11 +693,18 @@ a {
   font-size: .72rem;
 }
 .mushaf-page-text {
-  flex: none;
+  display: block;
+  width: 100%;
+  height: auto;
   min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   text-align: justify;
   text-align-last: center;
-  line-height: 2.05;
+  line-height: 1.9;
+  white-space: normal;
+  overflow: visible;
   overflow-wrap: normal;
   word-break: normal;
   font-weight: 400;
@@ -730,6 +740,7 @@ a {
 }
 .mushaf-ayah-marker.is-bookmarked { color: #2e6da6; }
 .mushaf-page-footer {
+  display: block;
   margin-top: .6rem;
   text-align: center;
   color: #a99a7b;
