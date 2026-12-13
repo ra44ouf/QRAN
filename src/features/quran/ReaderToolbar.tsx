@@ -8,23 +8,11 @@ export const BACKGROUND_OPTIONS: { id: ReadingBackground; labelAr: string; swatc
   { id: "snow-blue", labelAr: "أزرق ثلجي", swatch: "#f3f8fc" },
   { id: "pale-blue", labelAr: "أزرق فاتح", swatch: "#eef6fb" },
   { id: "glass", labelAr: "زجاجي خفيف", swatch: "rgba(255,255,255,0.6)" },
-  // Dim background for the reading page itself only (spec request: "ليس
-  // الوضع الداكن العام للتطبيق") — the rest of the app (nav bars, cards,
-  // settings) stays light-only as originally required.
-  { id: "night", labelAr: "داكنة مريحة ليلاً", swatch: "#202b38" },
 ];
-
-/** True for backgrounds dark enough that ayah text/badges need light ink. */
-export function isDarkBackground(bg: ReadingBackground): boolean {
-  return bg === "night";
-}
 
 export function backgroundStyle(bg: ReadingBackground): React.CSSProperties {
   if (bg === "glass") {
     return { background: "rgba(255,255,255,0.55)", backdropFilter: "blur(10px)" };
-  }
-  if (bg === "night") {
-    return { background: "var(--color-read-night-bg)" };
   }
   const found = BACKGROUND_OPTIONS.find((b) => b.id === bg);
   return { background: found?.swatch ?? "#ffffff" };
