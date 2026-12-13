@@ -6,7 +6,9 @@ import { LoadingState, ErrorState } from "../../components/StateViews";
 import { AyahView } from "./AyahView";
 import { ReaderToolbar, backgroundStyle, isDarkBackground } from "./ReaderToolbar";
 import { SurahListenControl } from "./SurahListenControl";
-import { loadChapters, loadSurah } from "../../lib/dataLoader";
+import { loadChapters, loadSurah, loadMadinahPageStarts } from "../../lib/dataLoader";
+import { buildSurahMushafPages } from "../../lib/mushafPages";
+import { MushafPageView } from "./MushafPageView";
 import { getReaderSettings, setReaderSettings } from "../../lib/settings";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useLastPosition } from "../../hooks/useLastPosition";
@@ -22,6 +24,7 @@ export function SurahReaderPage() {
   const id = Number(surahId);
   const [chapters, setChapters] = useState<ChapterMeta[] | null>(null);
   const [ayat, setAyat] = useState<Ayah[] | null>(null);
+  const [pageStarts, setPageStarts] = useState<Awaited<ReturnType<typeof loadMadinahPageStarts>> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<ReaderSettingsT>(() => getReaderSettings());
   const [pageIndex, setPageIndex] = useState(0);
@@ -29,12 +32,18 @@ export function SurahReaderPage() {
   // top-bar "Tafsir" quick-access button's target (spec change: Tafsir
   // moved from repeating under every ayah to one button in the top bar).
   const [currentAyah, setCurrentAyah] = useState<number>(targetAyah ?? 1);
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [pendingFlip, setPendingFlip] = useState<-1 | 1 | null>(null);
+  const pointerStartX = useRef<number | null>(null);
+  const pageStageRef = useRef<HTMLDivElement>(null);
 
   const { isBookmarked, toggle } = useBookmarks();
   const { save } = useLastPosition();
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    loadMadinahPageStarts().then(setPageStarts).catch((e: unknown) => setError(String(e)));
     loadChapters()
       .then(setChapters)
       .catch((e: unknown) => setError(String(e)));
@@ -56,19 +65,15 @@ export function SurahReaderPage() {
   const dark = isDarkBackground(settings.background);
 
   const pages = useMemo(() => {
-    if (!ayat) return [];
-    const chunks: Ayah[][] = [];
-    for (let i = 0; i < ayat.length; i += AYAT_PER_PAGE) {
-      chunks.push(ayat.slice(i, i + AYAT_PER_PAGE));
-    }
-    return chunks;
-  }, [ayat]);
+    if (!ayat || !pageStarts) return [];
+    return buildSurahMushafPages(id, ayat, pageStarts);
+  }, [ayat, id, pageStarts]);
 
   // Jump to target ayah (from search/last-position) once data is ready
   useEffect(() => {
     if (!ayat || !targetAyah) return;
     if (settings.mode === "paged") {
-      const idx = pages.findIndex((p) => p.some((a) => a.ayah === targetAyah));
+      const idx = pages.findIndex((p) => p.ayat.some((a) => a.ayah === targetAyah));
       if (idx >= 0) setPageIndex(idx);
     } else {
       requestAnimationFrame(() => {
@@ -110,9 +115,9 @@ export function SurahReaderPage() {
   }, [ayat, settings.mode, id, save]);
 
   useEffect(() => {
-    if (settings.mode === "paged" && pages[pageIndex]?.[0]) {
-      void save(id, pages[pageIndex][0].ayah);
-      setCurrentAyah(pages[pageIndex][0].ayah);
+    if (settings.mode === "paged" && pages[pageIndex]?.ayat[0]) {
+      void save(id, pages[pageIndex].ayat[0].ayah);
+      setCurrentAyah(pages[pageIndex].ayat[0].ayah);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageIndex, settings.mode, pages]);
@@ -175,18 +180,90 @@ export function SurahReaderPage() {
                 />
               ))}
 
-            {settings.mode === "paged" &&
-              pages[pageIndex] &&
-              pages[pageIndex].map((a) => (
-                <AyahView
-                  key={a.ayah}
-                  ayah={a}
-                  fontSizePx={settings.fontSizePx}
-                  bookmarked={isBookmarked(a.surah, a.ayah)}
-                  onToggleBookmark={() => void toggle(a.surah, a.ayah, chapter?.name ?? "")}
-                  dark={dark}
-                />
-              ))}
+            {settings.mode === "paged" && pages[pageIndex] && (
+              <div
+                ref={pageStageRef}
+                className="mushaf-flip-stage"
+                onPointerDown={(event) => {
+                  if (pendingFlip !== null) return;
+                  pointerStartX.current = event.clientX;
+                  setIsDragging(true);
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={(event) => {
+                  if (!isDragging || pointerStartX.current === null) return;
+                  const width = pageStageRef.current?.clientWidth ?? 1;
+                  const delta = event.clientX - pointerStartX.current;
+                  setDragX(Math.max(-width, Math.min(width, delta)));
+                }}
+                onPointerUp={() => {
+                  if (pointerStartX.current === null) return;
+                  const width = pageStageRef.current?.clientWidth ?? 1;
+                  const threshold = Math.max(54, width * 0.18);
+                  const direction = dragX <= -threshold && pageIndex < pages.length - 1
+                    ? 1
+                    : dragX >= threshold && pageIndex > 0
+                      ? -1
+                      : null;
+                  pointerStartX.current = null;
+                  setIsDragging(false);
+                  if (direction !== null) {
+                    setPendingFlip(direction);
+                    setDragX(direction === 1 ? -width * 1.08 : width * 1.08);
+                  } else {
+                    setDragX(0);
+                  }
+                }}
+                onPointerCancel={() => {
+                  pointerStartX.current = null;
+                  setIsDragging(false);
+                  setDragX(0);
+                }}
+                onTransitionEnd={(event) => {
+                  if (event.propertyName !== "transform" || pendingFlip === null) return;
+                  setPageIndex((current) => Math.max(0, Math.min(pages.length - 1, current + pendingFlip)));
+                  setPendingFlip(null);
+                  setDragX(0);
+                }}
+                onLostPointerCapture={() => {
+                  if (pointerStartX.current !== null) {
+                    pointerStartX.current = null;
+                    setIsDragging(false);
+                    setDragX(0);
+                  }
+                }}
+                role="group"
+                aria-label={`صفحة المصحف رقم ${pages[pageIndex].pageNumber}`}
+              >
+                {pages[pageIndex + (dragX < 0 ? 1 : -1)] && (
+                  <div className="mushaf-page-underlay" aria-hidden="true">
+                    <MushafPageView
+                      ayat={pages[pageIndex + (dragX < 0 ? 1 : -1)]!.ayat}
+                      fontSizePx={settings.fontSizePx}
+                      surahName={chapter?.name ?? ""}
+                    />
+                  </div>
+                )}
+                <div
+                  className="mushaf-page-sheet"
+                  style={{
+                    transform: `perspective(1400px) translateX(${dragX}px) rotateY(${Math.max(-68, Math.min(68, (dragX / (pageStageRef.current?.clientWidth || 1)) * -68))}deg)`,
+                    transformOrigin: dragX < 0 ? "right center" : "left center",
+                    transition: isDragging ? "none" : "transform 280ms cubic-bezier(.2,.72,.18,1)",
+                    boxShadow: dragX === 0 ? undefined : ` ${dragX < 0 ? 1 : -1}px 0 22px rgba(35,55,75,${Math.min(.22, Math.abs(dragX) / 900)})`,
+                  }}
+                >
+                  <MushafPageView
+                    ayat={pages[pageIndex].ayat}
+                    fontSizePx={settings.fontSizePx}
+                    surahName={chapter?.name ?? ""}
+                    isBookmarked={(ayah) => isBookmarked(id, ayah)}
+                    onToggleBookmark={(ayah) => void toggle(id, ayah, chapter?.name ?? "")}
+                  />
+                </div>
+              </div>
+            )}
+
           </div>
 
           {settings.mode === "paged" && pages[pageIndex] && (
@@ -200,7 +277,7 @@ export function SurahReaderPage() {
                   <ChevronRight size={16} /> السابقة
                 </button>
                 <span className="text-xs text-ink-muted tabular-ltr">
-                  {pageIndex + 1} / {pages.length}
+                  {pages[pageIndex].pageNumber} / 604
                 </span>
                 <button
                   disabled={pageIndex >= pages.length - 1}
@@ -211,8 +288,7 @@ export function SurahReaderPage() {
                 </button>
               </div>
               <p className="text-center text-[11px] text-ink-muted pb-3">
-                ترقيم الصفحات هنا لتسهيل القراءة داخل التطبيق فقط، ولا يطابق ترقيم صفحات المصحف
-                المطبوع الرسمي.
+                مصحف المدينة النبوية · رواية حفص عن عاصم
               </p>
             </>
           )}
