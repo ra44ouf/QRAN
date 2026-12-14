@@ -10,6 +10,7 @@ import {
   ArrowUpLeft,
   Library,
   AudioLines,
+  Headphones,
 } from "lucide-react";
 import { OfflineBanner } from "../../components/StateViews";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
