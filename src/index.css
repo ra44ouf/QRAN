@@ -980,3 +980,101 @@ a {
 
 .qran-audio-dock-close { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 50%; color: #68768a; background: rgba(48,75,142,.08); transition: background .18s ease, color .18s ease, transform .18s ease; }
 .qran-audio-dock-close:active { color: #304B8E; background: rgba(48,75,142,.16); transform: scale(.94); }
+
+
+/* Centered, focused PWA update confirmation */
+.qran-update-overlay {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(18, 30, 48, .42);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: qran-update-fade .22s ease both;
+}
+.qran-update-dialog {
+  position: relative;
+  width: min(100%, 25rem);
+  padding: 2rem 1.5rem 1.4rem;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 1.65rem;
+  background: rgba(250, 249, 243, .97);
+  box-shadow: 0 24px 80px rgba(12, 27, 49, .28);
+  text-align: center;
+  animation: qran-update-rise .26s cubic-bezier(.2,.8,.2,1) both;
+}
+.qran-update-close {
+  position: absolute;
+  top: .85rem;
+  inset-inline-end: .85rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  color: #64748b;
+  background: rgba(48,75,142,.08);
+}
+.qran-update-icon {
+  display: grid;
+  place-items: center;
+  width: 4.2rem;
+  height: 4.2rem;
+  margin: .2rem auto 1rem;
+  border-radius: 1.35rem;
+}
+.qran-update-icon.is-update { color: #304B8E; background: #e4edf8; }
+.qran-update-icon.is-ready { color: #278568; background: #e5f3eb; }
+.qran-update-eyebrow {
+  color: #4688BD;
+  font-size: .68rem;
+  font-weight: 850;
+  letter-spacing: .16em;
+}
+.qran-update-dialog h2 {
+  margin: .45rem 0 .55rem;
+  color: #172b4d;
+  font-size: 1.25rem;
+  font-weight: 850;
+  line-height: 1.5;
+}
+.qran-update-dialog p {
+  max-width: 20rem;
+  margin: 0 auto;
+  color: #68768a;
+  font-size: .88rem;
+  line-height: 1.9;
+}
+.qran-update-actions {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin-top: 1.35rem;
+}
+.qran-update-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 3.15rem;
+  border-radius: 1rem;
+  font-size: .9rem;
+  font-weight: 800;
+}
+.qran-update-primary {
+  color: white;
+  background: #304B8E;
+  box-shadow: 0 7px 18px rgba(48,75,142,.2);
+}
+.qran-update-later {
+  color: #52627a;
+  background: rgba(48,75,142,.07);
+}
+@keyframes qran-update-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qran-update-rise { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .qran-update-overlay, .qran-update-dialog { animation: none; }
+}
