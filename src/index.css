@@ -905,3 +905,21 @@ a {
   .quran-bookmark-select { justify-content: space-between; }
   .quran-bookmark-select input { width: 3.4rem; }
 }
+
+
+/* Mobile bottom navigation: opaque frosted-glass surface for comfortable contrast. */
+.bottom-nav-glass {
+  background: rgba(250, 249, 243, 0.96);
+  border: 1px solid rgba(48, 75, 142, 0.10);
+  border-bottom: 0;
+  box-shadow: 0 -8px 28px rgba(30, 48, 75, 0.10), 0 1px 0 rgba(255, 255, 255, 0.88) inset;
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+  isolation: isolate;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav-glass { background: rgba(250, 249, 243, 0.985); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-glass *, .bottom-nav-glass *::before, .bottom-nav-glass *::after { transition-duration: 0.01ms !important; }
+}
