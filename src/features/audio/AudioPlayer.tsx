@@ -13,6 +13,7 @@ type AudioContextValue = {
   currentTime: number;
   duration: number;
   panelOpen: boolean;
+  dockVisible: boolean;
   playSurah: (id: number) => void;
   toggle: () => void;
   next: () => void;
@@ -22,6 +23,7 @@ type AudioContextValue = {
   addToQueue: (id: number) => void;
   removeFromQueue: (id: number) => void;
   setPanelOpen: (open: boolean) => void;
+  setDockVisible: (visible: boolean) => void;
 };
 
 const AudioContext = createContext<AudioContextValue | null>(null);
@@ -37,6 +39,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [dockVisible, setDockVisible] = useState(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const restoreTimeRef = useRef(0);
 
@@ -56,6 +59,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const playSurah = useCallback((id: number) => {
     if (id < 1 || id > 114) return;
     setCurrentSurah(id);
+    setDockVisible(true);
     setQueue((items) => items.includes(id) ? items : [...items, id]);
     setCurrentTime(0);
     setDuration(0);
@@ -165,9 +169,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => { audioRef.current?.pause(); }, []);
 
   const value = useMemo<AudioContextValue>(() => ({
-    chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen,
-    playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue, setPanelOpen,
-  }), [chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen, playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue]);
+    chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen, dockVisible,
+    playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue, setPanelOpen, setDockVisible,
+  }), [chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen, dockVisible, playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue]);
   return (
     <AudioContext.Provider value={value}>
       {children}
@@ -206,7 +210,7 @@ export function HomeAudioPlayer() {
         </label>
       </div>
       <div className="qran-audio-actions" dir="rtl">
-        <button type="button" className="qran-audio-primary" onClick={() => { player.setPanelOpen(true); player.playSurah(selectedSurah); }}>
+        <button type="button" className="qran-audio-primary" onClick={() => { player.setDockVisible(true); player.setPanelOpen(true); player.playSurah(selectedSurah); }}>
           <Play size={17} fill="currentColor"/> استمع الآن
         </button>
         <button type="button" className="qran-audio-secondary" onClick={() => player.addToQueue(selectedSurah)}>
@@ -220,7 +224,7 @@ export function HomeAudioPlayer() {
         <div className="qran-audio-inline" dir="rtl">
           <span className="qran-audio-dot" />
           <span>{player.isPlaying ? "يُشغّل الآن" : "آخر استماع"}: سورة {current?.name ?? player.currentSurah}</span>
-          <button type="button" onClick={() => player.setPanelOpen(true)}>فتح المشغل</button>
+          <button type="button" onClick={() => { player.setDockVisible(true); player.setPanelOpen(true); }}>فتح المشغل</button>
         </div>
       )}
     </div>
@@ -261,12 +265,13 @@ export function AudioPlayerDock() {
           </div>
         </section>
       )}
-      <div className="qran-audio-dock" dir="rtl">
+      {player.dockVisible && <div className="qran-audio-dock" dir="rtl">
         <button type="button" className="qran-audio-dock-main" onClick={() => player.setPanelOpen(!player.panelOpen)} aria-label="فتح مشغل القرآن"><Headphones size={20}/></button>
         <button type="button" className="qran-audio-dock-title" onClick={() => player.setPanelOpen(true)}><strong>سورة {chapter?.name ?? player.currentSurah}</strong><small>{player.reciter.nameAr}</small></button>
+        <button type="button" className="qran-audio-dock-close" aria-label="إغلاق شريط الاستماع" title="إغلاق الشريط مع استمرار التلاوة" onClick={() => { player.setPanelOpen(false); player.setDockVisible(false); }}><X size={18}/></button>
         <button type="button" className="qran-audio-dock-play" onClick={player.toggle} aria-label={player.isPlaying ? "إيقاف مؤقت" : "تشغيل"}>{player.isPlaying ? <Pause size={20}/> : <Play size={20} fill="currentColor"/>}</button>
         <span className="qran-audio-dock-progress" style={{ width: `${progress}%` }} />
-      </div>
+      </div>}
     </>
   );
 }
