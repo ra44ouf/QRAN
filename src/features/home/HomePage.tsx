@@ -3,13 +3,13 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   BookOpen,
   Search,
-  Headphones,
   Bookmark as BookmarkIcon,
   ChevronLeft,
   Sparkles,
   BookMarked,
   ArrowUpLeft,
   Library,
+  AudioLines,
 } from "lucide-react";
 import { OfflineBanner } from "../../components/StateViews";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
@@ -17,7 +17,7 @@ import { useLastPosition } from "../../hooks/useLastPosition";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { loadChapters, loadQpcHafsSurah } from "../../lib/dataLoader";
 import { pickAyahOfDay } from "../../lib/ayahOfDay";
-import { SurahListenControl } from "../quran/SurahListenControl";
+import { HomeAudioPlayer } from "../audio/AudioPlayer";
 import type { Ayah, ChapterMeta } from "../../lib/types";
 
 export function HomePage() {
@@ -144,13 +144,14 @@ export function HomePage() {
             <h2 id="listen-heading">استمع إلى القرآن</h2>
           </div>
         </div>
-        <div className="home-listen-card home-surface">
+        <div className="home-listen-card home-surface qran-audio-home-card">
           <span className="home-listen-icon"><Headphones size={25} /></span>
           <div className="home-listen-copy">
-            <strong>{continueChapter ? `استمع إلى سورة ${continueChapter.name}` : "تلاوات قرآنية"}</strong>
-            <span>اختر القارئ واستمتع بالاستماع</span>
+            <strong>مكتبة الاستماع</strong>
+            <span>اختر أي سورة وقارئ، وأنشئ قائمة تلاواتك</span>
           </div>
-          {continueChapter && <SurahListenControl surah={continueChapter.id} surahName={continueChapter.name} />}
+          <AudioLines size={22} className="qran-audio-card-mark" />
+          <HomeAudioPlayer />
         </div>
       </section>
 
