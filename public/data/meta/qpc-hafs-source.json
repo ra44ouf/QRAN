@@ -1,0 +1,16 @@
+{
+  "id": "qpc-hafs",
+  "nameAr": "النص العثماني حفص المتوافق مع خط مجمع الملك فهد",
+  "source": "Quranpedia.net — QPC Hafs (KFGQPC), mushaf 2",
+  "sourceUrl": "https://quranpedia.net",
+  "datasetUrl": "https://github.com/risan/quran-json",
+  "dumpVersion": "2026-09-30",
+  "snapshotRevision": "8528abfcb55d808562ae9675217c07890322178f",
+  "sourceSha256": "af546911a592c7b8a5a35b668c0f885d7b37b52536c5032bd6fb2b42c5819f33",
+  "licenseUrl": "https://api.quranpedia.net/dumps/LICENSE.md",
+  "verified": {
+    "totalSurahs": 114,
+    "totalAyat": 6236
+  },
+  "note": "QPC Hafs text is paired with the UthmanicHafs font. Check Quranpedia changes feed before refreshing the snapshot."
+}
