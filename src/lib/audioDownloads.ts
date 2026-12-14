@@ -83,7 +83,24 @@ export async function downloadSurahAudio(
   }
 
   const total = Number(response.headers.get("content-length")) || 0;
-  const blob = await response.blob();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  if (response.body) {
+    const reader = response.body.getReader();
+    while (true) {
+      const result = await reader.read();
+      if (result.done) break;
+      chunks.push(result.value);
+      loaded += result.value.byteLength;
+      onProgress?.(loaded, total);
+    }
+  } else {
+    const fallback = await response.arrayBuffer();
+    chunks.push(new Uint8Array(fallback));
+    loaded = fallback.byteLength;
+    onProgress?.(loaded, total || loaded);
+  }
+  const blob = new Blob(chunks, { type: response.headers.get("content-type") || "audio/mpeg" });
   if (!blob.size) throw new Error("ملف الصوت الذي وصل فارغ.");
   if (total && blob.size < total) throw new Error("لم يكتمل تنزيل ملف الصوت.");
 
