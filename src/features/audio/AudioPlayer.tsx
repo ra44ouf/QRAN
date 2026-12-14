@@ -39,7 +39,19 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [dockVisible, setDockVisible] = useState(true);
+  const [dockVisible, setDockVisible] = useState(() => {
+    try {
+      return localStorage.getItem("qran-audio-dock-visible-v1") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("qran-audio-dock-visible-v1", String(dockVisible));
+    } catch { /* Ignore unavailable local storage. */ }
+  }, [dockVisible]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const restoreTimeRef = useRef(0);
 
