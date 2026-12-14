@@ -19,6 +19,31 @@ export function loadSurah(id: number): Promise<Ayah[]> {
   return getJSON<Ayah[]>(`/data/quran/${id}.json`);
 }
 
+interface QpcHafsVerse {
+  chapter: number;
+  verse: number;
+  text: string;
+  number_in_hafs: number[];
+}
+
+let qpcHafsDataPromise: Promise<Record<string, QpcHafsVerse[]>> | null = null;
+
+/**
+ * The reader must use the QPC-Hafs text edition paired with UthmanicHafs.
+ * The Tanzil display text remains untouched for search and other features.
+ */
+export async function loadQpcHafsSurah(id: number): Promise<Ayah[]> {
+  qpcHafsDataPromise ??= getJSON<Record<string, QpcHafsVerse[]>>("/data/qpc-hafs.json");
+  const data = await qpcHafsDataPromise;
+  const verses = data[String(id)];
+  if (!verses) throw new Error(`نص السورة ${id} غير متاح`);
+  return verses.map((verse) => ({
+    surah: verse.chapter,
+    ayah: verse.verse,
+    text: verse.text,
+  }));
+}
+
 export interface MushafPageStart { page: number; sura: number; aya: number; }
 
 export function loadMadinahPageStarts(): Promise<MushafPageStart[]> {
