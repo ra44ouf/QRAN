@@ -31,7 +31,7 @@ export function MushafPageView({
           const digits = String(ayah.ayah).replace(/[0-9]/g, (digit) =>
             String.fromCharCode(0x0660 + Number(digit)),
           );
-          const verseText = `${ayah.text.trimEnd()}\\u06DD${digits} `;
+          const verseText = `${ayah.text.trimEnd()}\u06DD${digits} `;
           return (
             <span
               key={ayah.ayah}
