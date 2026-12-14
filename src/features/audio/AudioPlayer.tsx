@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AudioLines, Play, Pause, SkipBack, SkipForward, ListMusic, Plus, X, Headphones } from "lucide-react";
+import { AudioLines, Play, Pause, SkipBack, SkipForward, ListMusic, Plus, X, Headphones, Download } from "lucide-react";
 import { RECITERS, audioUrlFor, type Reciter } from "../../lib/reciters";
 import { loadChapters } from "../../lib/dataLoader";
+import { downloadSurahAudio, getPlayableAudioUrl, isAudioDownloaded } from "../../lib/audioDownloads";
 import type { ChapterMeta } from "../../lib/types";
 
 type AudioContextValue = {
@@ -24,6 +25,7 @@ type AudioContextValue = {
   removeFromQueue: (id: number) => void;
   setPanelOpen: (open: boolean) => void;
   setDockVisible: (visible: boolean) => void;
+  downloadCurrent: () => Promise<void>;
 };
 
 const AudioContext = createContext<AudioContextValue | null>(null);
@@ -54,6 +56,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   }, [dockVisible]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const restoreTimeRef = useRef(0);
+  const objectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     void loadChapters().then(setChapters).catch((error) => console.error("Audio chapters failed to load", error));
@@ -77,17 +80,44 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setDuration(0);
     const audio = audioRef.current;
     if (!audio) return;
-    audio.src = audioUrlFor(reciter.id, reciter.bitrate, id);
-    audio.load();
-    void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    void (async () => {
+      try {
+        const remoteUrl = audioUrlFor(reciter.id, reciter.bitrate, id);
+        if (!navigator.onLine && !(await isAudioDownloaded(reciter, id))) {
+          setIsPlaying(false);
+          return;
+        }
+        const playableUrl = await getPlayableAudioUrl(remoteUrl);
+        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = playableUrl.startsWith("blob:") ? playableUrl : null;
+        audio.src = playableUrl;
+        audio.load();
+        await audio.play();
+        setIsPlaying(true);
+      } catch {
+        setIsPlaying(false);
+      }
+    })();
   }, [reciter]);
 
   const toggle = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
-      if (!audio.src && currentSurah) audio.src = audioUrlFor(reciter.id, reciter.bitrate, currentSurah);
-      void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      void (async () => {
+        try {
+          if (!audio.src && currentSurah) {
+            const remoteUrl = audioUrlFor(reciter.id, reciter.bitrate, currentSurah);
+            if (!navigator.onLine && !(await isAudioDownloaded(reciter, currentSurah))) return;
+            const playableUrl = await getPlayableAudioUrl(remoteUrl);
+            if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+            objectUrlRef.current = playableUrl.startsWith("blob:") ? playableUrl : null;
+            audio.src = playableUrl;
+          }
+          await audio.play();
+          setIsPlaying(true);
+        } catch { setIsPlaying(false); }
+      })();
     } else {
       audio.pause();
       setIsPlaying(false);
@@ -127,14 +157,31 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     const time = audio?.currentTime ?? 0;
     setReciter(selected);
     if (currentSurah && audio) {
-      audio.src = audioUrlFor(selected.id, selected.bitrate, currentSurah);
-      audio.load();
-      audio.onloadedmetadata = () => {
-        if (time > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(time, audio.duration);
-        if (wasPlaying) void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
-      };
+      void (async () => {
+        try {
+          const remoteUrl = audioUrlFor(selected.id, selected.bitrate, currentSurah);
+          if (!navigator.onLine && !(await isAudioDownloaded(selected, currentSurah))) {
+            setIsPlaying(false);
+            return;
+          }
+          const playableUrl = await getPlayableAudioUrl(remoteUrl);
+          if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+          objectUrlRef.current = playableUrl.startsWith("blob:") ? playableUrl : null;
+          audio.src = playableUrl;
+          audio.load();
+          audio.onloadedmetadata = () => {
+            if (time > 0 && Number.isFinite(audio.duration)) audio.currentTime = Math.min(time, audio.duration);
+            if (wasPlaying) void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+          };
+        } catch { setIsPlaying(false); }
+      })();
     }
   }, [currentSurah]);
+
+  const downloadCurrent = useCallback(async () => {
+    if (!currentSurah) throw new Error("اختر سورة أولًا.");
+    await downloadSurahAudio(reciter, currentSurah);
+  }, [currentSurah, reciter]);
 
   const addToQueue = useCallback((id: number) => setQueue((items) => items.includes(id) ? items : [...items, id]), []);
   const removeFromQueue = useCallback((id: number) => setQueue((items) => items.filter((item) => item !== id)), []);
@@ -178,12 +225,15 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     } catch { /* Storage may be unavailable in private browsing. */ }
   }, [currentSurah, reciter, currentTime, queue]);
 
-  useEffect(() => () => { audioRef.current?.pause(); }, []);
+  useEffect(() => () => {
+    audioRef.current?.pause();
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+  }, []);
 
   const value = useMemo<AudioContextValue>(() => ({
     chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen, dockVisible,
-    playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue, setPanelOpen, setDockVisible,
-  }), [chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen, dockVisible, playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue]);
+    playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue, setPanelOpen, setDockVisible, downloadCurrent,
+  }), [chapters, currentSurah, reciter, queue, isPlaying, currentTime, duration, panelOpen, dockVisible, playSurah, toggle, next, previous, seek, chooseReciter, addToQueue, removeFromQueue, downloadCurrent]);
   return (
     <AudioContext.Provider value={value}>
       {children}
@@ -266,6 +316,9 @@ export function AudioPlayerDock() {
             <button type="button" aria-label="السورة التالية" onClick={player.next}><SkipForward size={21}/></button>
             <span><AudioLines size={19}/></span>
           </div>
+          <button type="button" className="qran-audio-secondary mt-3" onClick={() => void player.downloadCurrent().catch((error: unknown) => window.alert(error instanceof Error ? error.message : "تعذر تنزيل السورة."))}>
+            <Download size={17}/> تنزيل السورة للاستماع دون إنترنت
+          </button>
           <div className="qran-audio-queue">
             <div className="qran-audio-queue-title"><strong>قائمة التشغيل ({player.queue.length})</strong><span>تُشغّل السور بالترتيب</span></div>
             {player.chapters.filter((item) => player.queue.includes(item.id)).map((item) => (
