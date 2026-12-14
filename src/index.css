@@ -702,10 +702,11 @@ a {
   line-height: 2.15; font-weight: 400; white-space: normal; overflow-wrap: anywhere;
   word-break: normal; font-kerning: normal;
 }
-.quran-ayah { display: inline; scroll-margin-top: 8rem; color: #000000; }
+.quran-ayah { display: inline; scroll-margin-top: 8rem; color: #000000; unicode-bidi: isolate; }
 .quran-text-flow {
   color: #000000 !important;
   font-feature-settings: "liga" 1, "calt" 1;
+  font-variant-ligatures: common-ligatures contextual;
   font-kerning: normal;
 }
 .quran-text-endmark { margin-top: 1rem; text-align: center; color: #b2a17e; font-family: var(--font-quran); }
