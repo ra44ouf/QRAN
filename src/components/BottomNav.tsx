@@ -1,38 +1,40 @@
 import { NavLink } from "react-router-dom";
-import { Home, BookOpen, Search, Clock, Moon, Settings } from "lucide-react";
+import { House, BookOpen, Search, Clock3, MoonStar, Settings2 } from "lucide-react";
 
 const ITEMS = [
-  { to: "/", label: "الرئيسية", icon: Home, end: true },
+  { to: "/", label: "الرئيسية", icon: House, end: true },
   { to: "/quran", label: "القرآن", icon: BookOpen, end: false },
   { to: "/search", label: "البحث", icon: Search, end: false },
-  { to: "/prayer-times", label: "المواقيت", icon: Clock, end: false },
-  { to: "/relaxation", label: "الراحة", icon: Moon, end: false },
-  { to: "/settings", label: "الإعدادات", icon: Settings, end: false },
+  { to: "/prayer-times", label: "المواقيت", icon: Clock3, end: false },
+  { to: "/relaxation", label: "الراحة", icon: MoonStar, end: false },
+  { to: "/settings", label: "الإعدادات", icon: Settings2, end: false },
 ];
 
 export function BottomNav() {
   return (
     <nav
-      className="glass fixed bottom-0 inset-x-0 z-40 rounded-t-3xl md:hidden"
+      className="bottom-nav-glass fixed bottom-0 inset-x-0 z-40 rounded-t-[1.4rem] md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       aria-label="التنقل الرئيسي"
     >
-      <ul className="flex justify-around items-stretch px-1 pt-2 pb-1">
+      <ul className="flex justify-around items-stretch px-1.5 pt-2 pb-1">
         {ITEMS.map(({ to, label, icon: Icon, end }) => (
           <li key={to} className="flex-1">
             <NavLink
               to={to}
               end={end}
               className={({ isActive }) =>
-                `relative flex flex-col items-center gap-1 py-2.5 mx-0.5 rounded-[1.35rem] text-[11px] transition-colors ${
-                  isActive ? "text-brand-600 font-semibold bg-brand-50 after:absolute after:bottom-1 after:left-1/4 after:right-1/4 after:h-[3px] after:rounded-full after:bg-brand-500" : "text-ink-muted"
+                `relative flex flex-col items-center justify-center gap-1 py-1.5 mx-0.5 rounded-2xl text-[10px] min-w-0 transition-all duration-200 ${
+                  isActive ? "text-[#304B8E] font-bold" : "text-ink-muted"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={24} strokeWidth={isActive ? 2.4 : 1.8} />
-                  <span>{label}</span>
+                  <span className={`grid place-items-center w-10 h-7 rounded-xl transition-all duration-200 ${isActive ? "bg-[#304B8E]/10" : "bg-transparent"}`}>
+                    <Icon size={21} strokeWidth={isActive ? 2.35 : 1.75} />
+                  </span>
+                  <span className="leading-4 whitespace-nowrap">{label}</span>
                 </>
               )}
             </NavLink>
