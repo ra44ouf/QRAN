@@ -6,7 +6,7 @@
  * ------------------------------------------------------------------- */
 @font-face {
   font-family: "AmiriQuran";
-  src: url("/fonts/AmiriQuran.woff2") format("woff2");
+  src: url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -22,7 +22,7 @@
 
 @theme {
   --font-ui: "NotoNaskhArabic", "Tahoma", system-ui, sans-serif;
-  --font-quran: "AmiriQuran", "NotoNaskhArabic", serif;
+  --font-quran: "UthmanicHafs", "AmiriQuran", "NotoNaskhArabic", serif;
 
   /* Light-only palette (spec 3.2): calm blue accents on a soft backdrop.
      The app background is a very light cool-off-white (#f7fafc) rather
@@ -702,18 +702,12 @@ a {
   line-height: 2.15; font-weight: 400; white-space: normal; overflow-wrap: anywhere;
   word-break: normal; font-kerning: normal;
 }
-.quran-ayah { display: inline; scroll-margin-top: 8rem; }
-.quran-ayah-end {
-  display: inline-flex; position: relative; align-items: center; justify-content: center;
-  vertical-align: -.12em; margin-inline: .12em; min-width: 1.5em; height: 1.5em;
-  padding: 0 .08em; border: 0; background: transparent; color: #927d54;
-  font-family: var(--font-quran); font-size: .88em; line-height: 1; cursor: pointer;
+.quran-ayah { display: inline; scroll-margin-top: 8rem; color: #000000; }
+.quran-text-flow {
+  color: #000000 !important;
+  font-feature-settings: "liga" 1, "calt" 1;
+  font-kerning: normal;
 }
-.quran-ayah-end span {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  color: #725f3d; font-family: var(--font-ui); font-size: .37em; font-weight: 700;
-}
-.quran-ayah-end.is-bookmarked { color: #2e6da6; }
 .quran-text-endmark { margin-top: 1rem; text-align: center; color: #b2a17e; font-family: var(--font-quran); }
 .quran-reader-current {
   display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .7rem;
@@ -892,4 +886,46 @@ a {
   .home-hybrid .home-listen-card { gap: .5rem; padding-inline: .65rem; }
   .home-hybrid .home-listen-copy strong { font-size: .82rem; }
   .home-hybrid .home-discover-card { padding: .7rem; }
+}
+
+
+/* Saved reading positions — kept separate from the Quran text flow. */
+.quran-bookmark-bar {
+  display: flex; flex-direction: column; gap: .65rem;
+  margin: .75rem 0 1rem; padding: .85rem;
+  border: 1px solid rgba(48,75,142,.14); border-radius: 1.15rem;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 5px 18px rgba(48,75,142,.055);
+}
+.quran-bookmark-bar-main { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.quran-bookmark-bar-copy { display: flex; flex-direction: column; gap: .12rem; }
+.quran-bookmark-bar-copy strong { color: #202b3b; font-size: .9rem; }
+.quran-bookmark-bar-copy span { color: #778194; font-size: .72rem; }
+.quran-bookmark-select { display: flex; align-items: center; gap: .4rem; }
+.quran-bookmark-select label { color: #66758b; font-size: .76rem; }
+.quran-bookmark-select input {
+  width: 3.8rem; height: 2.45rem; padding: 0 .35rem; text-align: center;
+  border: 1px solid rgba(48,75,142,.2); border-radius: .7rem; color: #000;
+  background: #fff; font: inherit; font-size: .9rem;
+}
+.quran-bookmark-select button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .3rem;
+  min-height: 2.45rem; padding: 0 .75rem; border-radius: .75rem;
+  background: #304B8E; color: #fff; font-size: .78rem; font-weight: 700;
+}
+.quran-bookmark-bar-footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.quran-bookmark-list-toggle { display: inline-flex; align-items: center; gap: .35rem; color: #304B8E; font-size: .78rem; font-weight: 750; }
+.quran-bookmark-list-toggle svg:last-child { transition: transform .18s ease; }
+.quran-bookmark-list-toggle svg:last-child.is-open { transform: rotate(180deg); }
+.quran-bookmark-feedback { color: #4688BD; font-size: .72rem; }
+.quran-bookmark-list { display: flex; flex-direction: column; gap: .4rem; max-height: 17rem; overflow: auto; padding-top: .6rem; border-top: 1px solid #edf0f4; }
+.quran-bookmark-list > p { color: #778194; font-size: .78rem; text-align: center; padding: .5rem; }
+.quran-bookmark-item { display: flex; align-items: center; gap: .5rem; padding: .45rem .55rem; border-radius: .75rem; background: #F0EFE0; }
+.quran-bookmark-open { display: flex; flex: 1; min-width: 0; justify-content: space-between; align-items: center; gap: .5rem; text-align: start; color: #26354a; font-size: .78rem; }
+.quran-bookmark-open strong { color: #304B8E; white-space: nowrap; }
+.quran-bookmark-remove { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: .6rem; color: #8a5360; background: rgba(255,255,255,.7); }
+@media (max-width: 390px) {
+  .quran-bookmark-bar-main { align-items: stretch; }
+  .quran-bookmark-select { justify-content: space-between; }
+  .quran-bookmark-select input { width: 3.4rem; }
 }
