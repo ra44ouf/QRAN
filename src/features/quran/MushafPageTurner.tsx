@@ -10,8 +10,6 @@ export function MushafPageTurner({
   onBoundary,
   fontSizePx,
   surahName,
-  isBookmarked,
-  onToggleBookmark,
 }: {
   pages: MushafSurahPage[];
   pageIndex: number;
@@ -19,8 +17,6 @@ export function MushafPageTurner({
   onBoundary: (direction: -1 | 1) => void;
   fontSizePx: number;
   surahName: string;
-  isBookmarked: (ayah: number) => boolean;
-  onToggleBookmark: (ayah: number) => void;
 }) {
   const startX = useRef<number | null>(null);
   const startY = useRef<number | null>(null);
@@ -39,11 +35,7 @@ export function MushafPageTurner({
     const deltaY = event.clientY - startY.current;
     startX.current = null;
     startY.current = null;
-
-    // Ignore vertical gestures and short accidental movements.
     if (Math.abs(deltaX) < 55 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
-
-    // Finger moving right goes to the previous page; moving left goes to next.
     const direction = deltaX < 0 ? 1 : -1;
     const nextIndex = pageIndex + direction;
     if (nextIndex < 0 || nextIndex >= pages.length) {
@@ -72,8 +64,6 @@ export function MushafPageTurner({
         ayat={pages[pageIndex]!.ayat}
         fontSizePx={fontSizePx}
         surahName={surahName}
-        isBookmarked={isBookmarked}
-        onToggleBookmark={onToggleBookmark}
       />
     </div>
   );
