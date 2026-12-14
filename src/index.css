@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------
- * Fonts: AmiriQuran (Uthmani-script-aware, SIL OFL) for ayah text, Noto
- * Naskh Arabic (SIL OFL) for UI text. Both self-hosted for offline use.
+ * Fonts: Uthmanic Hafs V18 is served by Quran Foundation; Noto Naskh
+ * Arabic remains self-hosted for the interface.
  * ------------------------------------------------------------------- */
 @font-face {
   font-family: "UthmanicHafs";
