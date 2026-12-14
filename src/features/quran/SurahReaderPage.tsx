@@ -5,7 +5,7 @@ import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
 import { ReaderToolbar, backgroundStyle } from "./ReaderToolbar";
 import { SurahListenControl } from "./SurahListenControl";
-import { loadChapters, loadSurah } from "../../lib/dataLoader";
+import { loadChapters, loadQpcHafsSurah } from "../../lib/dataLoader";
 import { MushafPageView } from "./MushafPageView";
 import { getReaderSettings, setReaderSettings } from "../../lib/settings";
 import { useBookmarks } from "../../hooks/useBookmarks";
@@ -41,7 +41,7 @@ export function SurahReaderPage() {
       setError("رقم سورة غير صحيح");
       return;
     }
-    loadSurah(id).then(setAyat).catch((e: unknown) => setError(String(e)));
+    loadQpcHafsSurah(id).then(setAyat).catch((e: unknown) => setError(String(e)));
   }, [id]);
 
   const chapter = chapters?.find((item) => item.id === id);
@@ -146,7 +146,7 @@ export function SurahReaderPage() {
         <>
           <section className="quran-surah-intro" aria-label="معلومات السورة">
             <div className="quran-surah-ornament" aria-hidden="true">۞</div>
-            <p className="quran-surah-kicker">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ</p>
+            {id !== 1 && id !== 9 && <p className="quran-surah-kicker">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>}
             <h1>سورة {chapter.name}</h1>
             <p>{chapter.type === "meccan" ? "سورة مكية" : "سورة مدنية"} <span>•</span> {chapter.totalVerses} آية</p>
           </section>
@@ -220,7 +220,7 @@ export function SurahReaderPage() {
             {previous ? <Link to={`/quran/${previous.id}`}><ChevronRight size={18} /><span><small>السورة السابقة</small><strong>{previous.name}</strong></span></Link> : <span />}
             {next ? <Link to={`/quran/${next.id}`}><span><small>السورة التالية</small><strong>{next.name}</strong></span><ChevronLeft size={18} /></Link> : <span />}
           </nav>
-          <p className="quran-reader-note">النص بالرسم العثماني · رواية حفص عن عاصم</p>
+          <p className="quran-reader-note">النص: مصحف حفص النصي · <a href="https://quranpedia.net" target="_blank" rel="noreferrer">Quranpedia.net</a> · إصدار 2026-09-30</p>
           {showTop && <button className="quran-back-to-top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="العودة إلى أعلى الصفحة"><ChevronUp size={20} /></button>}
         </>
       )}
