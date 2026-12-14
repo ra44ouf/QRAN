@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { RECITERS, audioUrlFor, type Reciter } from "../../lib/reciters";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
+import { downloadSurahAudio, getPlayableAudioUrl, isAudioDownloaded } from "../../lib/audioDownloads";
 
 type PlayerState = "idle" | "loading" | "playing" | "paused" | "error";
 type PanelView = "closed" | "list" | "player";
@@ -34,6 +35,9 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [downloadState, setDownloadState] = useState<"idle" | "downloading" | "done" | "error">("idle");
+  const [downloadMessage, setDownloadMessage] = useState("");
+  const objectUrlRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isActive = state === "playing" || state === "paused" || state === "loading";
@@ -65,6 +69,7 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
         audio.removeAttribute("src");
         audio.load();
       }
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
 
@@ -74,7 +79,7 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surah]);
 
-  function play(r: Reciter) {
+  async function play(r: Reciter) {
     setReciter(r);
     setState("loading");
     setErrorMsg(null);
@@ -84,7 +89,22 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
 
     const audio = audioRef.current ?? new Audio();
     audioRef.current = audio;
-    audio.src = audioUrlFor(r.id, r.bitrate, surah);
+    try {
+      const remoteUrl = audioUrlFor(r.id, r.bitrate, surah);
+      if (!online && !(await isAudioDownloaded(r, surah))) {
+        setState("error");
+        setErrorMsg("هذه السورة غير محفوظة على الجهاز. اتصل بالإنترنت لتنزيلها أولًا.");
+        return;
+      }
+      const playableUrl = await getPlayableAudioUrl(remoteUrl);
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = playableUrl.startsWith("blob:") ? playableUrl : null;
+      audio.src = playableUrl;
+    } catch {
+      setState("error");
+      setErrorMsg("تعذر الوصول إلى ملف الصوت المحفوظ.");
+      return;
+    }
     audio.onerror = () => {
       setState("error");
       setErrorMsg(`تعذر تحميل تلاوة ${r.nameAr} لسورة ${surahName}. جرّب قارئًا آخر أو أعد المحاولة لاحقًا.`);
@@ -144,6 +164,24 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
     setCurrentTime(0);
     setDuration(0);
     setErrorMsg(null);
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  }
+
+  async function downloadCurrentAudio() {
+    if (!reciter) return;
+    setDownloadState("downloading");
+    setDownloadMessage("جارٍ تنزيل السورة وحفظها على الجهاز…");
+    try {
+      await downloadSurahAudio(reciter, surah);
+      setDownloadState("done");
+      setDownloadMessage("تم حفظ السورة، ويمكن تشغيلها دون إنترنت.");
+    } catch (error) {
+      setDownloadState("error");
+      setDownloadMessage(error instanceof Error ? error.message : "تعذر تنزيل السورة.");
+    }
   }
 
   function togglePanel() {
@@ -175,13 +213,13 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
               <Minus size={20} />
             </button>
           </div>
-          {!online ? (
+          {!online && (
             <div className="flex items-center gap-2 px-4 py-3 text-sm text-amber-700">
               <WifiOff size={17} className="shrink-0" />
-              الاستماع يحتاج اتصالاً بالإنترنت.
+              يمكنك تشغيل السور المحفوظة على الجهاز فقط.
             </div>
-          ) : (
-            <div className="px-2 pb-2">
+          )}
+          <div className="px-2 pb-2">
               {RECITERS.map((r) => (
                 <button
                   key={r.id}
@@ -191,8 +229,7 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
                   {r.nameAr}
                 </button>
               ))}
-            </div>
-          )}
+          </div>
         </div>
       )}
 
@@ -221,19 +258,19 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
                   <p className="listen-player-title truncate">{reciter.nameAr}</p>
                   <p className="listen-player-subtitle truncate">سورة {surahName}</p>
                 </div>
-                <a
-                  href={audioUrlFor(reciter.id, reciter.bitrate, surah)}
-                  download={`${surahName}-${reciter.nameAr}.mp3`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="تنزيل السورة كاملة (mp3) — يعتمد على دعم المتصفح"
-                  aria-label="تنزيل السورة"
+                <button
+                  type="button"
+                  onClick={() => void downloadCurrentAudio()}
+                  disabled={downloadState === "downloading"}
+                  title="حفظ السورة للاستماع دون إنترنت"
+                  aria-label="تنزيل السورة للاستماع دون إنترنت"
                   className="listen-download"
                 >
                   <Download size={21} />
-                </a>
+                </button>
               </div>
 
+              {downloadMessage && <p className={`text-xs mt-2 ${downloadState === "error" ? "text-red-600" : "text-ink-muted"}`} role="status">{downloadMessage}</p>}
               <div className="px-1" dir="ltr">
                 <div className="listen-progress-track">
                   <div className="listen-progress-fill" style={{ width: `${progress}%` }} />
