@@ -15,7 +15,7 @@ import { OfflineBanner } from "../../components/StateViews";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
 import { useLastPosition } from "../../hooks/useLastPosition";
 import { useBookmarks } from "../../hooks/useBookmarks";
-import { loadChapters, loadSurah } from "../../lib/dataLoader";
+import { loadChapters, loadQpcHafsSurah } from "../../lib/dataLoader";
 import { pickAyahOfDay } from "../../lib/ayahOfDay";
 import { SurahListenControl } from "../quran/SurahListenControl";
 import type { Ayah, ChapterMeta } from "../../lib/types";
@@ -42,7 +42,7 @@ export function HomePage() {
   useEffect(() => {
     let active = true;
     const [surah, ayahNum] = pickAyahOfDay();
-    void Promise.all([loadSurah(surah), loadChapters()])
+    void Promise.all([loadQpcHafsSurah(surah), loadChapters()])
       .then(([ayat, items]) => {
         if (!active) return;
         const found = ayat.find((item) => item.ayah === ayahNum) ?? ayat[0];
