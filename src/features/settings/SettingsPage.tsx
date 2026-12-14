@@ -9,6 +9,7 @@ import { removeBookmark } from "../../lib/db";
 import { getReaderSettings, setReaderSettings } from "../../lib/settings";
 import { ReaderToolbar } from "../quran/ReaderToolbar";
 import { loadQuranSourceMeta, loadTafsirSourceMeta, type SourceMeta } from "../../lib/dataLoader";
+import { deleteAudioDownload, formatAudioSize, listAudioDownloads, type AudioDownload } from "../../lib/audioDownloads";
 import type { ReaderSettings as ReaderSettingsT } from "../../lib/types";
 
 export function SettingsPage() {
@@ -17,8 +18,10 @@ export function SettingsPage() {
   const [quranSource, setQuranSource] = useState<SourceMeta | null>(null);
   const [tafsirSource, setTafsirSource] = useState<SourceMeta | null>(null);
   const [cacheStatus, setCacheStatus] = useState<"checking" | "ready" | "partial">("checking");
+  const [audioDownloads, setAudioDownloads] = useState<AudioDownload[]>([]);
 
   useEffect(() => {
+    void listAudioDownloads().then(setAudioDownloads).catch(() => setAudioDownloads([]));
     void loadQuranSourceMeta().then(setQuranSource);
     void loadTafsirSourceMeta().then(setTafsirSource);
   }, []);
@@ -46,6 +49,11 @@ export function SettingsPage() {
   function updateSettings(next: ReaderSettingsT) {
     setSettings(next);
     setReaderSettings(next);
+  }
+
+  async function handleDeleteAudio(item: AudioDownload) {
+    await deleteAudioDownload(item.url);
+    setAudioDownloads((items) => items.filter((entry) => entry.url !== item.url));
   }
 
   async function handleRemove(id: string) {
@@ -84,6 +92,30 @@ export function SettingsPage() {
                 className="p-2 rounded-full hover:bg-red-50 text-red-500"
               >
                 <Trash2 size={16} />
+              </button>
+            </div>
+          ))}
+        </GlassCard>
+      </section>
+
+      <section>
+        <h2 className="text-sm font-bold text-ink-muted mb-2 px-1">التلاوات المحفوظة دون إنترنت ({audioDownloads.length})</h2>
+        <GlassCard className="divide-y divide-divider overflow-hidden">
+          {audioDownloads.length === 0 ? (
+            <p className="px-4 py-4 text-sm text-ink-muted">لم تحفظ أي سورة صوتية بعد. يمكنك تنزيل السورة من مشغل التلاوة.</p>
+          ) : audioDownloads.map((item) => (
+            <div key={item.key} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-sm">سورة رقم {item.surah}</p>
+                <p className="text-xs text-ink-muted">{item.reciterName} · {formatAudioSize(item.size)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleDeleteAudio(item)}
+                aria-label="حذف التلاوة المحفوظة"
+                className="p-2 rounded-full hover:bg-red-50 text-red-500"
+              >
+                <Trash2 size={17} />
               </button>
             </div>
           ))}
