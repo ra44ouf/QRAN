@@ -25,10 +25,21 @@ export function MushafPageView({
         }}
       >
         {ayat.map((ayah) => {
-          const digits = ayah.ayah.toLocaleString("ar-EG");
+          // Keep the end-of-ayah sign and its Arabic-Indic number in one
+          // uninterrupted text node so Uthmanic Hafs OpenType shaping can
+          // form the ornamental verse-number ligature.
+          const digits = String(ayah.ayah).replace(/[0-9]/g, (digit) =>
+            String.fromCharCode(0x0660 + Number(digit)),
+          );
+          const verseText = `${ayah.text.trimEnd()}\\u06DD${digits} `;
           return (
-            <span key={ayah.ayah} id={`ayah-${ayah.ayah}`} className="quran-ayah">
-              {ayah.text.trimEnd()}{" ۝"}{digits}{" "}
+            <span
+              key={ayah.ayah}
+              id={`ayah-${ayah.ayah}`}
+              className="quran-ayah"
+              dir="rtl"
+            >
+              {verseText}
             </span>
           );
         })}
