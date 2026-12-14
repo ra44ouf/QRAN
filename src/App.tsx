@@ -9,10 +9,12 @@ import { TafsirPage } from "./features/tafsir/TafsirPage";
 import { PrayerTimesPage } from "./features/prayer-times/PrayerTimesPage";
 import { RelaxationPage } from "./features/relaxation/RelaxationPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
+import { AudioPlayerProvider } from "./features/audio/AudioPlayer";
 
 export default function App() {
   return (
     <BrowserRouter>
+      <AudioPlayerProvider>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
@@ -26,6 +28,7 @@ export default function App() {
         </Route>
       </Routes>
       <UpdatePrompt />
+      </AudioPlayerProvider>
     </BrowserRouter>
   );
 }
