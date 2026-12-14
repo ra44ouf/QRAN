@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AudioLines, Play, Pause, SkipBack, SkipForward, ListMusic, Plus, X, Repeat, Headphones } from "lucide-react";
+import { AudioLines, Play, Pause, SkipBack, SkipForward, ListMusic, Plus, X, Headphones } from "lucide-react";
 import { RECITERS, audioUrlFor, type Reciter } from "../../lib/reciters";
 import { loadChapters } from "../../lib/dataLoader";
 import type { ChapterMeta } from "../../lib/types";
