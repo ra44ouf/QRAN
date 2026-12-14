@@ -37,6 +37,7 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
   const [duration, setDuration] = useState(0);
   const [downloadState, setDownloadState] = useState<"idle" | "downloading" | "done" | "error">("idle");
   const [downloadMessage, setDownloadMessage] = useState("");
+  const [downloadProgress, setDownloadProgress] = useState(0);
   const objectUrlRef = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -173,10 +174,14 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
   async function downloadCurrentAudio() {
     if (!reciter) return;
     setDownloadState("downloading");
+    setDownloadProgress(0);
     setDownloadMessage("جارٍ تنزيل السورة وحفظها على الجهاز…");
     try {
-      await downloadSurahAudio(reciter, surah);
+      await downloadSurahAudio(reciter, surah, (loaded, total) => {
+        if (total > 0) setDownloadProgress(Math.min(100, Math.round((loaded / total) * 100)));
+      });
       setDownloadState("done");
+      setDownloadProgress(100);
       setDownloadMessage("تم حفظ السورة، ويمكن تشغيلها دون إنترنت.");
     } catch (error) {
       setDownloadState("error");
@@ -270,7 +275,8 @@ export function SurahListenControl({ surah, surahName }: { surah: number; surahN
                 </button>
               </div>
 
-              {downloadMessage && <p className={`text-xs mt-2 ${downloadState === "error" ? "text-red-600" : "text-ink-muted"}`} role="status">{downloadMessage}</p>}
+              {downloadMessage && <p className={`text-xs mt-2 ${downloadState === "error" ? "text-red-600" : "text-ink-muted"}`} role="status">{downloadMessage}{downloadState === "downloading" && downloadProgress > 0 ? ` ${downloadProgress}%` : ""}</p>}
+              {downloadState === "downloading" && <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-2"><div className="h-full bg-sky-500 transition-all" style={{ width: `${downloadProgress}%` }} /></div>}
               <div className="px-1" dir="ltr">
                 <div className="listen-progress-track">
                   <div className="listen-progress-fill" style={{ width: `${progress}%` }} />
