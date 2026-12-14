@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ChevronRight, ChevronLeft, BookOpenText, ChevronUp, CornerUpRight } from "lucide-react";
+import { ChevronRight, ChevronLeft, BookOpenText, ChevronUp, BookmarkPlus, Bookmark, ChevronDown, Trash2 } from "lucide-react";
 import { TopBar } from "../../components/TopBar";
 import { LoadingState, ErrorState } from "../../components/StateViews";
 import { ReaderToolbar, backgroundStyle } from "./ReaderToolbar";
@@ -12,19 +12,6 @@ import { useBookmarks } from "../../hooks/useBookmarks";
 import { useLastPosition } from "../../hooks/useLastPosition";
 import type { Ayah, ChapterMeta, ReaderSettings as ReaderSettingsT } from "../../lib/types";
 
-type ReturnPosition = { surah: number; ayah: number };
-const RETURN_POSITION_KEY = "quran:return-position:v1";
-
-function readReturnPosition(): ReturnPosition | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(RETURN_POSITION_KEY) ?? "null") as ReturnPosition | null;
-    if (value && Number.isInteger(value.surah) && value.surah >= 1 && value.surah <= 114 && Number.isInteger(value.ayah) && value.ayah > 0) return value;
-  } catch {
-    // Ignore malformed local data and start without a saved return point.
-  }
-  return null;
-}
-
 export function SurahReaderPage() {
   const { surahId } = useParams();
   const navigate = useNavigate();
@@ -34,10 +21,12 @@ export function SurahReaderPage() {
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<ReaderSettingsT>(() => ({ ...getReaderSettings(), mode: "scroll" }));
   const [currentAyah, setCurrentAyah] = useState(1);
-  const [returnPosition, setReturnPosition] = useState<ReturnPosition | null>(readReturnPosition);
+  const [selectedAyah, setSelectedAyah] = useState(1);
+  const [savedPlacesOpen, setSavedPlacesOpen] = useState(false);
+  const [bookmarkFeedback, setBookmarkFeedback] = useState("");
   const [showTop, setShowTop] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { isBookmarked, toggle } = useBookmarks();
+  const { bookmarks, toggle } = useBookmarks();
   const { save } = useLastPosition();
 
   useEffect(() => {
@@ -86,6 +75,7 @@ export function SurahReaderPage() {
       const number = Number(first.target.id.replace("ayah-", ""));
       if (number) {
         setCurrentAyah(number);
+        setSelectedAyah(number);
         void save(id, number);
       }
     }, { rootMargin: "-18% 0px -68% 0px", threshold: 0 });
@@ -99,24 +89,30 @@ export function SurahReaderPage() {
     setReaderSettings(safeSettings);
   }
 
-  function setReturnAyah(ayah: number) {
-    const next = { surah: id, ayah };
-    setReturnPosition(next);
-    try {
-      localStorage.setItem(RETURN_POSITION_KEY, JSON.stringify(next));
-    } catch {
-      // The in-memory return point still works for this visit if storage is unavailable.
-    }
-  }
-
-  function goToReturnPosition() {
-    if (!returnPosition) return;
-    if (returnPosition.surah === id) {
-      document.getElementById(`ayah-${returnPosition.ayah}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      setCurrentAyah(returnPosition.ayah);
+  async function saveSelectedPlace() {
+    if (!chapter || !Number.isInteger(selectedAyah) || selectedAyah < 1 || selectedAyah > chapter.totalVerses) {
+      setBookmarkFeedback("اكتب رقم آية صحيحًا داخل السورة.");
       return;
     }
-    navigate(`/quran/${returnPosition.surah}?ayah=${returnPosition.ayah}`);
+    const alreadySaved = bookmarks.some((item) => item.id === `${id}:${selectedAyah}`);
+    if (alreadySaved) {
+      setBookmarkFeedback("هذا الموضع محفوظ بالفعل.");
+      return;
+    }
+    await toggle(id, selectedAyah, chapter.name);
+    setBookmarkFeedback(`تم حفظ سورة ${chapter.name} · الآية ${selectedAyah.toLocaleString("ar-EG")}`);
+    setSavedPlacesOpen(true);
+  }
+
+  function openSavedPlace(surah: number, ayah: number) {
+    if (surah === id) {
+      document.getElementById(`ayah-${ayah}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setCurrentAyah(ayah);
+      setSelectedAyah(ayah);
+      setSavedPlacesOpen(false);
+      return;
+    }
+    navigate(`/quran/${surah}?ayah=${ayah}`);
   }
 
   if (error) {
@@ -155,22 +151,62 @@ export function SurahReaderPage() {
             <p>{chapter.type === "meccan" ? "سورة مكية" : "سورة مدنية"} <span>•</span> {chapter.totalVerses} آية</p>
           </section>
 
-          {returnPosition && (
-            <button type="button" className="quran-return-position" onClick={goToReturnPosition}>
-              <CornerUpRight size={17} />
-              <span>الرجوع إلى موضعك المحفوظ</span>
-              <strong>{returnPosition.surah === id ? `الآية ${returnPosition.ayah.toLocaleString("ar-EG")}` : `سورة ${chapters?.find((item) => item.id === returnPosition.surah)?.name ?? returnPosition.surah} · ${returnPosition.ayah.toLocaleString("ar-EG")}`}</strong>
-            </button>
-          )}
+          <section className="quran-bookmark-bar" aria-label="حفظ موضع في السورة">
+            <div className="quran-bookmark-bar-main">
+              <div className="quran-bookmark-bar-copy">
+                <strong>احفظ موضعك في السورة</strong>
+                <span>اختر رقم الآية التي تريد الرجوع إليها لاحقًا</span>
+              </div>
+              <div className="quran-bookmark-select">
+                <label htmlFor="bookmark-ayah-number">الآية</label>
+                <input
+                  id="bookmark-ayah-number"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={chapter.totalVerses}
+                  value={selectedAyah}
+                  onChange={(event) => setSelectedAyah(Number(event.target.value))}
+                  aria-label="رقم الآية المراد حفظ موضعها"
+                />
+                <button type="button" onClick={() => void saveSelectedPlace()}>
+                  <BookmarkPlus size={17} />
+                  حفظ الموضع
+                </button>
+              </div>
+            </div>
+            <div className="quran-bookmark-bar-footer">
+              <button type="button" className="quran-bookmark-list-toggle" onClick={() => setSavedPlacesOpen((open) => !open)} aria-expanded={savedPlacesOpen}>
+                <Bookmark size={16} />
+                مواضعي المحفوظة ({bookmarks.length})
+                <ChevronDown size={16} className={savedPlacesOpen ? "is-open" : ""} />
+              </button>
+              {bookmarkFeedback && <span className="quran-bookmark-feedback" role="status">{bookmarkFeedback}</span>}
+            </div>
+            {savedPlacesOpen && (
+              <div className="quran-bookmark-list">
+                {bookmarks.length === 0 ? (
+                  <p>لم تحفظ أي مواضع بعد. اختر رقم آية واضغط «حفظ الموضع».</p>
+                ) : bookmarks.map((item) => (
+                  <div className="quran-bookmark-item" key={item.id}>
+                    <button type="button" className="quran-bookmark-open" onClick={() => openSavedPlace(item.surah, item.ayah)}>
+                      <span>سورة {item.surahName}</span>
+                      <strong>الآية {item.ayah.toLocaleString("ar-EG")}</strong>
+                    </button>
+                    <button type="button" className="quran-bookmark-remove" aria-label={`حذف موضع سورة ${item.surahName} الآية ${item.ayah}`} onClick={() => void toggle(item.surah, item.ayah, item.surahName)}>
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
 
           <div ref={containerRef} className="quran-reading-surface" style={backgroundStyle(settings.background)}>
             <MushafPageView
               ayat={ayat}
               fontSizePx={settings.fontSizePx}
               surahName={chapter.name}
-              isBookmarked={(ayah) => isBookmarked(id, ayah)}
-              onToggleBookmark={(ayah) => void toggle(id, ayah, chapter.name)}
-              onSetReturnPosition={setReturnAyah}
             />
           </div>
 
