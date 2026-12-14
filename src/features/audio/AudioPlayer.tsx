@@ -140,15 +140,19 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       if (nextId) playSurah(nextId);
       else setIsPlaying(false);
     };
+    const onPause = () => setIsPlaying(false);
+    const onPlay = () => setIsPlaying(true);
     audio.addEventListener("timeupdate", update);
     audio.addEventListener("loadedmetadata", metadata);
     audio.addEventListener("ended", ended);
-    audio.addEventListener("pause", () => setIsPlaying(false));
-    audio.addEventListener("play", () => setIsPlaying(true));
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("play", onPlay);
     return () => {
       audio.removeEventListener("timeupdate", update);
       audio.removeEventListener("loadedmetadata", metadata);
       audio.removeEventListener("ended", ended);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("play", onPlay);
     };
   }, [queue, currentSurah, playSurah]);
 
