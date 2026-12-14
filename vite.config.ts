@@ -74,6 +74,16 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
+          {
+            // Cache the external Quran font after its first successful online load.
+            urlPattern: /^https:\/\/verses\.quran\.foundation\/fonts\/quran\/hafs\/uthmanic_hafs\/.*\.woff2$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "quran-fonts",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 4, maxAgeSeconds: 31536000 },
+            },
+          },
         ],
         cleanupOutdatedCaches: true,
       },
