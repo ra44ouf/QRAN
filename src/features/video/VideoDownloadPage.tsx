@@ -29,7 +29,6 @@ export function VideoDownloadPage() {
   const [contentType, setContentType] = useState("");
   const [progress, setProgress] = useState(0);
   const [previewUrl, setPreviewUrl] = useState("");
-  const [includeOriginalAudio, setIncludeOriginalAudio] = useState(true);
 
   useEffect(() => () => {
     if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
@@ -160,11 +159,19 @@ export function VideoDownloadPage() {
 
           <div className="mt-4 rounded-2xl border border-slate-100 p-4">
             <div className="mb-3 flex items-center gap-2"><Music2 size={18} className="text-[#4f8fc4]" /><h3 className="text-sm font-bold text-slate-800">الصوت</h3></div>
-            <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-700">
-              <input type="checkbox" checked={includeOriginalAudio} onChange={(event) => setIncludeOriginalAudio(event.target.checked)} className="h-4 w-4 accent-[#2e6da6]" />
-              الاحتفاظ بالصوت الأصلي
-            </label>
-            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-800">إزالة الموسيقى مع إبقاء الكلام تحتاج معالجة صوتية منفصلة. لن نعرضها كخيار يعمل قبل تجهيز المعالجة واختبار جودتها.</p>
+            <div className="space-y-3 text-sm">
+              <label className="flex items-center gap-3 text-slate-700">
+                <input type="radio" name="audio-mode" checked readOnly className="h-4 w-4 accent-[#2e6da6]" />
+                الصوت الأصلي
+                <span className="mr-auto text-xs text-emerald-700">متاح</span>
+              </label>
+              <label className="flex items-center gap-3 text-slate-400">
+                <input type="radio" name="audio-mode" disabled className="h-4 w-4" />
+                إزالة الموسيقى مع الحفاظ على الكلام
+                <span className="mr-auto text-xs">قريبًا</span>
+              </label>
+            </div>
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-800">خيار إزالة الموسيقى لن يُفعّل إلا بعد تجهيز معالجة صوتية فعلية واختبار جودتها؛ لن نكتفي بكتم الصوت.</p>
           </div>
 
           {state === "downloading" && (
@@ -176,7 +183,7 @@ export function VideoDownloadPage() {
           {state === "done" ? (
             <p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-800"><CheckCircle2 size={18} /> تم تجهيز التنزيل. تحقق من مجلد التنزيلات في جهازك.</p>
           ) : (
-            <button type="button" onClick={download} disabled={state === "downloading" || !includeOriginalAudio} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2e6da6] px-4 font-bold text-white transition hover:bg-[#235682] disabled:opacity-50">
+            <button type="button" onClick={download} disabled={state === "downloading"} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#2e6da6] px-4 font-bold text-white transition hover:bg-[#235682] disabled:opacity-50">
               {state === "downloading" ? <><LoaderCircle className="animate-spin" size={19} /> جارٍ التنزيل...</> : <><ArrowDownToLine size={19} /> بدء تحميل الفيديو</>}
             </button>
           )}
