@@ -10,6 +10,7 @@ import { PrayerTimesPage } from "./features/prayer-times/PrayerTimesPage";
 import { RelaxationPage } from "./features/relaxation/RelaxationPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { AudioPlayerProvider } from "./features/audio/AudioPlayer";
+import { VideoDownloadPage } from "./features/video/VideoDownloadPage";
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="/prayer-times" element={<PrayerTimesPage />} />
           <Route path="/relaxation" element={<RelaxationPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/video-download" element={<VideoDownloadPage />} />
         </Route>
       </Routes>
       <UpdatePrompt />
