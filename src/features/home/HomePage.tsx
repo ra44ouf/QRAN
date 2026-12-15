@@ -11,6 +11,7 @@ import {
   Library,
   AudioLines,
   Headphones,
+  Film,
 } from "lucide-react";
 import { OfflineBanner } from "../../components/StateViews";
 import { useOnlineStatus } from "../../hooks/useOnlineStatus";
@@ -164,6 +165,12 @@ export function HomePage() {
           </div>
         </div>
         <div className="home-discover-grid">
+          <Link to="/video-download" className="home-discover-card home-surface">
+            <span className="home-discover-icon"><Film size={24} /></span>
+            <strong>تحميل الفيديوهات</strong>
+            <span>حلّل رابط الفيديو وحمّله</span>
+            <ChevronLeft className="home-discover-arrow" size={18} />
+          </Link>
           <Link to="/quran" className="home-discover-card home-surface">
             <span className="home-discover-icon"><Library size={24} /></span>
             <strong>فهرس السور</strong>
