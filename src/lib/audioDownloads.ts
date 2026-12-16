@@ -83,15 +83,19 @@ export async function downloadSurahAudio(
   }
 
   const total = Number(response.headers.get("content-length")) || 0;
-  const chunks: Uint8Array[] = [];
+  // Use ArrayBuffer-backed views: newer TypeScript DOM types reject views
+  // whose backing buffer may be SharedArrayBuffer as BlobPart values.
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
   let loaded = 0;
   if (response.body) {
     const reader = response.body.getReader();
     while (true) {
       const result = await reader.read();
       if (result.done) break;
-      chunks.push(result.value);
-      loaded += result.value.byteLength;
+      const chunk = new Uint8Array(result.value.byteLength);
+      chunk.set(result.value);
+      chunks.push(chunk);
+      loaded += chunk.byteLength;
       onProgress?.(loaded, total);
     }
   } else {
