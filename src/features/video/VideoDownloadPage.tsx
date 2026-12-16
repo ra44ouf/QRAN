@@ -55,20 +55,36 @@ export function VideoDownloadPage() {
       return;
     }
 
-    if (!/\.(mp4|webm|mov|m4v)(\?|$)/i.test(parsed.href)) {
-      setError("هذه المرحلة تدعم روابط ملفات الفيديو المباشرة فقط (MP4 وWebM وMOV). روابط صفحات المنصات تحتاج تكاملًا رسميًا تسمح به المنصة.");
-      setState("error");
-      return;
-    }
-
     try {
-      const response = await fetch(parsed.href, { method: "HEAD", mode: "cors", credentials: "omit" });
-      if (!response.ok) throw new Error("تعذر الوصول إلى ملف الفيديو.");
-      const type = response.headers.get("content-type") || "";
-      if (type && !/^(video\/|application\/octet-stream)/i.test(type)) {
-        throw new Error("الرابط لا يبدو أنه يشير إلى ملف فيديو مباشر.");
+      let response = await fetch(parsed.href, {
+        method: "HEAD",
+        mode: "cors",
+        credentials: "omit",
+      });
+
+      let type = response.headers.get("content-type") || "";
+      let length = Number(response.headers.get("content-length"));
+
+      // Some legitimate file hosts do not support HEAD. Retry with a
+      // one-byte range request; this does not extract platform watch pages.
+      if (!response.ok || !/^(video\/|application\/octet-stream)/i.test(type)) {
+        response = await fetch(parsed.href, {
+          method: "GET",
+          headers: { Range: "bytes=0-0" },
+          mode: "cors",
+          credentials: "omit",
+        });
+        type = response.headers.get("content-type") || "";
+        length = Number(response.headers.get("content-range")?.split("/")[1])
+          || Number(response.headers.get("content-length"));
+        await response.body?.cancel();
       }
-      const length = Number(response.headers.get("content-length"));
+
+      if (!response.ok) throw new Error("تعذر الوصول إلى ملف الفيديو.");
+      if (!/^(video\/|application\/octet-stream)/i.test(type)) {
+        throw new Error("الرابط لا يشير إلى ملف فيديو مباشر يمكن للمتصفح قراءته. جرّب رابط الملف نفسه بدل رابط صفحة المشاهدة.");
+      }
+
       setSize(Number.isFinite(length) && length > 0 ? length : null);
       setContentType(type || "video/mp4");
       setPreviewUrl(parsed.href);
@@ -88,18 +104,20 @@ export function VideoDownloadPage() {
       if (!response.ok || !response.body) throw new Error("لم نتمكن من قراءة ملف الفيديو.");
       const total = Number(response.headers.get("content-length")) || size || 0;
       const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
+      const chunks: Uint8Array<ArrayBuffer>[] = [];
       let received = 0;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
         if (value) {
-          chunks.push(value);
-          received += value.byteLength;
+          const chunk = new Uint8Array(value.byteLength);
+          chunk.set(value);
+          chunks.push(chunk);
+          received += chunk.byteLength;
           if (total > 0) setProgress(Math.min(99, Math.round((received / total) * 100)));
         }
       }
-      const blob = new Blob(chunks as BlobPart[], { type: contentType || "video/mp4" });
+      const blob = new Blob(chunks, { type: contentType || "video/mp4" });
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
